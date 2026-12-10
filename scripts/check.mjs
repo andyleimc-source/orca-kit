@@ -1,0 +1,35 @@
+#!/usr/bin/env node
+// 安装自检：配置、Orca 连通、两个 Bot、常驻任务、工作日闸门、两个真相源。全部通过退出码 0。
+import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { CONFIG_PATH, KIT, OPS_BOT, ORCA, WORK_BOT, listAutomations, listBots, loadConfig, orca } from './lib.mjs';
+
+let bad = 0;
+const ok = (cond, msg, hint = '') => {
+  console.log(`${cond ? '✓' : '✗'} ${msg}${!cond && hint ? `\n    → ${hint}` : ''}`);
+  if (!cond) bad++;
+};
+
+ok(existsSync(CONFIG_PATH), `配置 ${CONFIG_PATH}`, '跑 install-kit.mjs');
+const cfg = loadConfig();
+ok(existsSync(cfg.workRoot), `工作仓库 ${cfg.workRoot}`);
+ok(existsSync(join(cfg.workRoot, '.git')), '工作仓库已用 git 管理', `在 ${cfg.workRoot} 里 git init`);
+ok(existsSync(join(KIT, 'ops')), '运维记录目录 ops/');
+
+const status = orca(['status'], { json: true, allowFail: true });
+ok(!!status, `Orca 运行中（${ORCA}）`, '打开 Orca 应用并登录');
+if (!status) process.exit(1);
+
+const bots = new Set(listBots().map((b) => b.name));
+for (const b of [WORK_BOT, OPS_BOT]) ok(bots.has(b), `Bot「${b}」`, '在 Orca 里创建，名字必须一字不差');
+
+const names = new Set(listAutomations().map((a) => a.name));
+const tpl = JSON.parse(readFileSync(join(KIT, 'templates/automations.json'), 'utf8')).automations;
+for (const a of tpl) ok(names.has(a.name), `定时任务「${a.name}」`, '跑 install-automations.mjs');
+
+const wd = spawnSync(process.execPath, [join(KIT, 'scripts', 'workday.mjs')], { encoding: 'utf8' });
+ok(wd.status === 0 || wd.status === 1, `工作日闸门能跑（今天：${(wd.stdout || '').trim()}）`);
+
+console.log(bad ? `\n有 ${bad} 项没通过` : '\n全部通过');
+process.exit(bad ? 1 : 0);

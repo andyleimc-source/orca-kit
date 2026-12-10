@@ -1,0 +1,61 @@
+{
+  "_说明": "常驻定时任务定义。install-automations.mjs 按 name 幂等创建；已存在的同名任务默认不动（加 --update 才覆盖）。占位符由 ~/.orca-kit/config.json 填充。precheck 取值：workday = 工作日才跑，none = 每次都跑。",
+  "automations": [
+    {
+      "bot": "工作执行官",
+      "name": "值班对账·工作执行官",
+      "cron": "50 7 * * *",
+      "runsIn": "new",
+      "precheck": "none",
+      "prompt": "按 {{KIT}}/docs/install.md 的「对账」一节执行一轮值班对账：先跑 node {{KIT}}/scripts/bot-duty.mjs scan 列出 {{WORK_ROOT}} 里所有「## 值班说明」，让名字以「值班·」开头的定时任务和这些说明一一对上（orca automations create --bot 工作执行官 / edit / remove），缺的建、变的改、项目归档或删了说明的删，别的任务不碰。有改动就列一句改了什么，没有改动只输出 NO_REPLY。"
+    },
+    {
+      "bot": "工作执行官",
+      "name": "工作日期限巡检",
+      "cron": "10 9 * * *",
+      "runsIn": "new",
+      "precheck": "workday",
+      "prompt": "按 SOUL.md、MEMORY.md 与 memory/deadline-playbook.md 执行当日期限巡检，范围只限 {{WORK_ROOT}}。对照最新 memory/reminded-*.md 只报新增或进入下一窗口的项，有提醒时更新 MEMORY.md 和当天的 reminded 文件；没有要提醒的只回 NO_REPLY。本轮只读项目文件，不对外发消息。"
+    },
+    {
+      "bot": "工作执行官",
+      "name": "工作日执行摘要",
+      "cron": "30 17 * * *",
+      "runsIn": "chat",
+      "precheck": "workday",
+      "prompt": "按 SOUL.md 汇报口径，汇总今天 {{WORK_ROOT}} 各项目的进展（看 git log 和改动过的文档）、卡点、明天的下一步和待拍板项，3 到 8 行结论先行。今天没有增量就只回 NO_REPLY。"
+    },
+    {
+      "bot": "工作执行官",
+      "name": "每周五项目小结",
+      "cron": "0 17 * * 5",
+      "runsIn": "chat",
+      "precheck": "workday",
+      "prompt": "按 SOUL.md 汇报口径写本周 {{WORK_ROOT}} 项目小结：每个活跃项目一行进展和下周重点，列出逾期、卡点和需要 {{OWNER}} 拍板的事；顺带指出仓库里过时或互相冲突的文档并给推荐改法。"
+    },
+    {
+      "bot": "工作执行官",
+      "name": "每周一军师复盘",
+      "cron": "0 10 * * 1",
+      "runsIn": "new",
+      "precheck": "workday",
+      "prompt": "本轮你是军师，不是执行者：只读扫上周 {{WORK_ROOT}} 全部工作的增量（含执行官自己的打法和产出）。对话里留 3 行结论；值得反对的事最多建 3 张事项卡片，每张写清反对什么、事实依据、替代方案、不做的代价。没有新信号就只说「本周无新信号」。"
+    },
+    {
+      "bot": "运维管家",
+      "name": "每周本机健康巡检",
+      "cron": "0 9 * * 1",
+      "runsIn": "new",
+      "precheck": "none",
+      "prompt": "按 SOUL.md 和 memory/alert-rules.md 执行每周本机健康巡检：跑 node {{KIT}}/scripts/health.mjs，按 {{KIT}}/docs/install.md「健康巡检」的安全边界处理可重建缓存和孤儿进程，拿不准的建卡片。结论记进 {{KIT}}/ops/ 当月文件。3 行以内先给结论，没问题只回 NO_REPLY。"
+    },
+    {
+      "bot": "运维管家",
+      "name": "每周Bot任务体检",
+      "cron": "30 9 * * 1",
+      "runsIn": "new",
+      "precheck": "none",
+      "prompt": "按 SOUL.md 和 memory/alert-rules.md 体检两个 Bot：读各自 SOUL.md，跑 orca automations list --json 和 orca automations runs --limit 100 --json，找重叠、冲突、连续失败、长期空跑和等批超过 3 天的卡片。最多 3 条，按条建事项卡片给推荐改法，工作项目相关的转给工作执行官。只诊断不动手。没有新问题只回 NO_REPLY。"
+    }
+  ]
+}
