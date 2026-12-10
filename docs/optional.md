@@ -10,6 +10,7 @@
 4. 验证：`orca status --environment <名字> --json`。
 - 配对链接用过就作废；要连第二台，在被连机器上加 `--rotate` 重新生成（已连上的不受影响）。
 - Bot 和定时任务只存在建它的那台电脑，不会跨机同步。建议只在一台常开的电脑上放 Bot。
+- 互连后 `orca bot list` 也会列出别的电脑上的 Bot，自检可能显示通过，但 seed-bots 只能写本机 Bot 的文件。所以要在 Bot 所在的那台电脑上安装本工具。
 
 ## B. 手机查看
 - 装 Orca 手机版，在电脑上跑 `orca pair --mobile` 扫码。
