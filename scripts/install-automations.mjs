@@ -33,11 +33,11 @@ for (const a of tpl) {
   const cur = existing.get(a.name);
   if (!cur) {
     orca(['automations', 'create', '--name', a.name, '--bot', a.bot, '--results-to', 'chat', ...common], { write: true });
-    console.log(`✓ 新建 ${a.name}`);
+    console.log(`${DRY ? '将新建' : '✓ 新建'} ${a.name}`);
     created++;
   } else if (update) {
     orca(['automations', 'edit', cur.id, ...common], { write: true });
-    console.log(`✓ 按模板更新 ${a.name}`);
+    console.log(`${DRY ? '将更新' : '✓ 按模板更新'} ${a.name}`);
     updated++;
   } else {
     skipped++;

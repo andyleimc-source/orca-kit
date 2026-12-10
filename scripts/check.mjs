@@ -14,7 +14,8 @@ const ok = (cond, msg, hint = '') => {
 ok(existsSync(CONFIG_PATH), `配置 ${CONFIG_PATH}`, '跑 install-kit.mjs');
 const cfg = loadConfig();
 ok(existsSync(cfg.workRoot), `工作仓库 ${cfg.workRoot}`);
-ok(existsSync(join(cfg.workRoot, '.git')), '工作仓库已用 git 管理', `在 ${cfg.workRoot} 里 git init`);
+if (!existsSync(join(cfg.workRoot, '.git'))) console.log(`! 提醒：工作仓库没用 git 管理，Bot 看不到每日改动记录（不算失败）`);
+else ok(true, '工作仓库已用 git 管理');
 ok(existsSync(join(KIT, 'ops')), '运维记录目录 ops/');
 
 const status = orca(['status'], { json: true, allowFail: true });

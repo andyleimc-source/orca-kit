@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CONFIG_PATH, DRY, KIT, argv } from './lib.mjs';
+import { CONFIG_PATH, DRY, HOME, KIT, argv } from './lib.mjs';
 
 const SRC = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const opt = (k) => {
@@ -30,6 +30,7 @@ if (!cfg.owner || !cfg.workRoot) {
   console.error('缺 --owner 或 --work-root');
   process.exit(2);
 }
+cfg.workRoot = cfg.workRoot.replace(/^~(?=$|[\\/])/, HOME);
 if (!isAbsolute(cfg.workRoot)) cfg.workRoot = resolve(cfg.workRoot);
 if (!['cn', 'weekday'].includes(cfg.workdayMode)) {
   console.error('--workday 只能是 cn 或 weekday');
@@ -54,7 +55,7 @@ const ops = join(KIT, 'ops');
 if (!existsSync(ops)) {
   mkdirSync(ops, { recursive: true });
   writeFileSync(join(ops, 'README.md'), '# 运维记录\n\n运维管家的巡检结论按月记在 YYYY-MM.md，已报问题的指纹记在 fingerprints.md。\n');
-  spawnSync('git', ['init', '-q'], { cwd: ops });
+  if (spawnSync('git', ['init', '-q'], { cwd: ops }).status !== 0) console.log('提醒：ops 目录 git init 失败，检查 git 是否已安装');
 }
 
 // 工作仓库不存在就新建一个最小骨架
@@ -64,7 +65,7 @@ if (!existsSync(cfg.workRoot)) {
     join(cfg.workRoot, 'README.md'),
     '# 工作仓库\n\n每个项目一个文件夹放在 projects/ 下，里面至少一份 plan.md。\n需要 Bot 定时盯的项目，在任意 md 里加一段「## 值班说明」，格式见 ~/.orca-kit/templates/duty-section.md。\n已结束的项目移到 archive/。\n'
   );
-  spawnSync('git', ['init', '-q'], { cwd: cfg.workRoot });
+  if (spawnSync('git', ['init', '-q'], { cwd: cfg.workRoot }).status !== 0) console.log('提醒：工作仓库 git init 失败，检查 git 是否已安装');
   console.log('已新建工作仓库', cfg.workRoot);
 }
 

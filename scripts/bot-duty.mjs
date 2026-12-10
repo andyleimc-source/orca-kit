@@ -107,9 +107,9 @@ switch (cmd) {
     }
     const say = from ? `「${from}」转来回音：${msg}` : `主人在别的会话里让我转达：${msg}`;
     const by = isoLocal(new Date(Date.now() + 60_000));
-    const hhmm = by.slice(11, 16).replace(':', '');
+    const tag = `${by.slice(11, 16).replace(':', '')}-${Math.random().toString(36).slice(2, 6)}`;
     orca(
-      ['automations', 'create', '--name', `转达·${hhmm}`, '--bot', bot, '--once', '--by', by, '--runs-in', 'chat',
+      ['automations', 'create', '--name', `转达·${tag}`, '--bot', bot, '--once', '--by', by, '--runs-in', 'chat',
         '--prompt', `${say}（在对话里把这句话告诉主人；如果这句话是交代任务，就照你的 SOUL 接手处理）`],
       { write: true }
     );
