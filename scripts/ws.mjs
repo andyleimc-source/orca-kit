@@ -291,7 +291,8 @@ function scan() {
     }
     const emails = new Set(txt.match(emailRe) || []);
     const phones = new Set(txt.match(phoneRe) || []);
-    if (emails.size + phones.size >= 3) signals.scatteredContacts.push({ file: rel(f), emails: emails.size, phones: phones.size });
+    // 日志类目录（mail-log 之类）本来就满是联系方式，不算散落
+    if (emails.size + phones.size >= 3 && !/(^|\/)[^/]*-?log(s)?\//.test(rel(f))) signals.scatteredContacts.push({ file: rel(f), emails: emails.size, phones: phones.size });
   }
   const used = new Set();
   for (let a = 0; a < tables.length; a++) {
@@ -299,7 +300,10 @@ function scan() {
     const group = [tables[a]];
     const A = new Set(tables[a].head);
     for (let b = a + 1; b < tables.length; b++) {
-      if (used.has(b) || tables[b].file === tables[a].file) continue;
+      if (used.has(b) || group.some((g) => g.file === tables[b].file)) continue;
+      // 同一篇稿子的不同版本（article.v2.md、xxx-draft.md）不算
+      const stem = (f) => f.replace(/([.-](v\d+|draft|long|old|bak)[\w-]*)+(?=\.md$)/i, '');
+      if (stem(tables[b].file) === stem(tables[a].file) || group.some((g) => stem(g.file) === stem(tables[b].file))) continue;
       const B = tables[b].head;
       const inter = B.filter((h) => A.has(h)).length;
       if (inter / new Set([...A, ...B]).size >= 0.6) {
