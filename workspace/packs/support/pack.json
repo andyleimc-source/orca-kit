@@ -1,0 +1,48 @@
+{
+  "name": "support",
+  "label": "客服与客户成功",
+  "tables": {
+    "tickets": {
+      "file": "entities/tickets.json", "prefix": "TKT", "label": "工单", "pack": "support",
+      "purpose": "客户提的问题，一单一条，盯响应和解决时限。",
+      "fields": {
+        "title": { "label": "问题概述", "required": true },
+        "org": { "label": "客户", "ref": "orgs" },
+        "reporter": { "label": "提问人", "ref": "people" },
+        "assignee": { "label": "处理人", "ref": "people" },
+        "severity": { "label": "严重度：low / normal / high / urgent" },
+        "status": { "label": "状态：open 新建 / working 处理中 / waiting 等客户 / resolved 已解决 / closed 关闭" },
+        "channel": { "label": "来源：电话 / 邮件 / 微信群 / 在线客服 / 工单系统" },
+        "due_date": { "label": "答复期限", "remind": true },
+        "doc": { "label": "处理记录 md" }
+      }
+    },
+    "accounts": {
+      "file": "entities/accounts.json", "prefix": "ACC", "label": "客户账户", "pack": "support",
+      "purpose": "在服务的客户，记录健康度和续费时间。",
+      "fields": {
+        "title": { "label": "账户名", "required": true },
+        "org": { "label": "客户机构", "ref": "orgs" },
+        "owner": { "label": "客户成功负责人", "ref": "people" },
+        "contacts": { "label": "关键联系人（数组）", "ref": "people" },
+        "health": { "label": "健康度：green 良好 / yellow 需关注 / red 有流失风险" },
+        "plan": { "label": "套餐或服务内容" },
+        "next_checkin_date": { "label": "下次回访日", "remind": true },
+        "renew_date": { "label": "续费日", "remind": true },
+        "doc": { "label": "客户档案与沟通日志 md" }
+      }
+    },
+    "articles": {
+      "file": "entities/articles.json", "prefix": "ART", "label": "知识库条目", "pack": "support",
+      "purpose": "常见问题的标准答案，减少重复回答。",
+      "fields": {
+        "title": { "label": "问题或标题", "required": true },
+        "category": { "label": "分类，如 安装 / 账号 / 计费 / 故障" },
+        "status": { "label": "状态：draft 草稿 / published 已发布 / outdated 待更新" },
+        "source_ticket": { "label": "来自工单", "ref": "tickets" },
+        "review_date": { "label": "下次复核日", "remind": true },
+        "doc": { "label": "答案正文 md" }
+      }
+    }
+  }
+}

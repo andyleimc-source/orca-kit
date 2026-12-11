@@ -1,0 +1,60 @@
+{
+  "name": "hr",
+  "label": "人事",
+  "tables": {
+    "positions": {
+      "file": "entities/positions.json", "prefix": "POS", "label": "招聘职位", "pack": "hr",
+      "purpose": "在招的职位，管编制、用人部门和招聘进度。",
+      "fields": {
+        "title": { "label": "职位名", "required": true },
+        "manager": { "label": "用人负责人", "ref": "people" },
+        "place": { "label": "工作地点", "ref": "places" },
+        "headcount": { "label": "招聘人数" },
+        "status": { "label": "状态：open 招聘中 / paused 暂停 / filled 已满 / closed 关闭" },
+        "open_date": { "label": "开招日" },
+        "target_date": { "label": "期望到岗日", "remind": true },
+        "doc": { "label": "岗位说明 md" }
+      }
+    },
+    "candidates": {
+      "file": "entities/candidates.json", "prefix": "CAN", "label": "候选人", "pack": "hr",
+      "purpose": "每位候选人一条，管面试进度和回复期限。",
+      "fields": {
+        "title": { "label": "候选人姓名", "required": true },
+        "person": { "label": "对应联系人", "ref": "people" },
+        "position": { "label": "应聘职位", "ref": "positions" },
+        "source": { "label": "来源：BOSS 直聘 / 内推 / 猎头 / 官网 / 校招" },
+        "stage": { "label": "阶段：new 新简历 / screening 初筛 / interview 面试中 / offer 已发 offer / hired 入职 / rejected 淘汰 / declined 放弃" },
+        "next_action": { "label": "下一步" },
+        "next_action_date": { "label": "下一步日期", "remind": true },
+        "doc": { "label": "面试记录 md" }
+      }
+    },
+    "staff_events": {
+      "file": "entities/staff_events.json", "prefix": "EVT", "label": "员工节点", "pack": "hr",
+      "purpose": "入职、转正、调岗、合同到期、离职等节点，到期前提醒。",
+      "fields": {
+        "title": { "label": "事项，如 张三转正", "required": true },
+        "employee": { "label": "员工", "ref": "people" },
+        "kind": { "label": "类型：onboarding 入职 / probation 转正 / transfer 调岗 / contract 合同到期 / offboarding 离职" },
+        "status": { "label": "状态：upcoming 待办 / doing 办理中 / done 完成" },
+        "event_date": { "label": "节点日期", "remind": true },
+        "doc": { "label": "办理清单与记录 md" }
+      }
+    },
+    "trainings": {
+      "file": "entities/trainings.json", "prefix": "TRN", "label": "培训", "pack": "hr",
+      "purpose": "培训课程和场次，记讲师、参训人和效果。",
+      "fields": {
+        "title": { "label": "培训名", "required": true },
+        "trainer": { "label": "讲师", "ref": "people" },
+        "attendees": { "label": "参训人（数组）", "ref": "people" },
+        "vendor": { "label": "培训机构", "ref": "orgs" },
+        "place": { "label": "地点", "ref": "places" },
+        "train_date": { "label": "培训日期", "remind": true },
+        "feedback": { "label": "效果与反馈摘要" },
+        "doc": { "label": "课程资料 md" }
+      }
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "name": "product",
+  "label": "产品",
+  "tables": {
+    "requirements": {
+      "file": "entities/requirements.json", "prefix": "REQ", "label": "需求", "pack": "product",
+      "purpose": "每个产品需求一条，管优先级、状态和排期。",
+      "fields": {
+        "title": { "label": "需求名", "required": true },
+        "requester": { "label": "提出人", "ref": "people" },
+        "owner": { "label": "负责人", "ref": "people" },
+        "priority": { "label": "优先级：p0 / p1 / p2 / p3" },
+        "status": { "label": "状态：idea 想法 / evaluating 评估中 / planned 已排期 / building 开发中 / shipped 已上线 / rejected 不做" },
+        "release": { "label": "计划版本", "ref": "releases" },
+        "feedback": { "label": "来源反馈", "ref": "feedbacks" },
+        "due_date": { "label": "期望完成日", "remind": true },
+        "doc": { "label": "需求文档 md" }
+      }
+    },
+    "releases": {
+      "file": "entities/releases.json", "prefix": "REL", "label": "版本发布", "pack": "product",
+      "purpose": "每个对外版本一条，管内容、日期和发布后回看。",
+      "fields": {
+        "title": { "label": "版本号与名称", "required": true },
+        "owner": { "label": "负责人", "ref": "people" },
+        "status": { "label": "状态：planning 规划 / building 开发 / testing 测试 / released 已发布 / cancelled 取消" },
+        "freeze_date": { "label": "冻结日" },
+        "release_date": { "label": "计划发布日", "remind": true },
+        "highlights": { "label": "主要内容" },
+        "doc": { "label": "发布说明与复盘 md" }
+      }
+    },
+    "feedbacks": {
+      "file": "entities/feedbacks.json", "prefix": "FBK", "label": "用户反馈", "pack": "product",
+      "purpose": "用户和客户的意见、投诉、建议，攒够了再变成需求。",
+      "fields": {
+        "title": { "label": "反馈概述", "required": true },
+        "from_person": { "label": "反馈人", "ref": "people" },
+        "org": { "label": "反馈人所在机构", "ref": "orgs" },
+        "source": { "label": "来源：客服 / 应用商店 / 社群 / 访谈 / 问卷 / 销售转达" },
+        "kind": { "label": "类型：bug / suggestion 建议 / complaint 投诉 / praise 好评" },
+        "status": { "label": "状态：new 新收 / triaged 已分类 / linked 已关联需求 / closed 关闭" },
+        "followup_date": { "label": "回复或回访日", "remind": true },
+        "doc": { "label": "原话与跟进记录 md" }
+      }
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "name": "marketing",
+  "label": "市场营销",
+  "tables": {
+    "campaigns": {
+      "file": "entities/campaigns.json", "prefix": "CMP", "label": "营销活动", "pack": "marketing",
+      "purpose": "每场营销活动一条，管预算、时间和效果。",
+      "fields": {
+        "title": { "label": "活动名", "required": true },
+        "kind": { "label": "类型：online 线上 / offline 线下 / exhibition 展会 / ads 投放 / pr 公关" },
+        "owner": { "label": "负责人", "ref": "people" },
+        "place": { "label": "举办地点", "ref": "places" },
+        "status": { "label": "状态：planning 筹备 / running 进行中 / done 结束 / cancelled 取消" },
+        "budget": { "label": "预算" },
+        "start_date": { "label": "开始日" },
+        "end_date": { "label": "结束日", "remind": true },
+        "result": { "label": "效果摘要，如线索数、成本" },
+        "doc": { "label": "方案与复盘 md" }
+      }
+    },
+    "contents": {
+      "file": "entities/contents.json", "prefix": "CNT", "label": "内容", "pack": "marketing",
+      "purpose": "文章、视频、海报等内容稿件，管选题到发布。",
+      "fields": {
+        "title": { "label": "标题", "required": true },
+        "format": { "label": "形式：article 文章 / video 视频 / poster 海报 / social 社媒帖 / email 邮件" },
+        "author": { "label": "作者", "ref": "people" },
+        "campaign": { "label": "所属活动", "ref": "campaigns" },
+        "channel": { "label": "发布渠道", "ref": "channels" },
+        "status": { "label": "状态：idea 选题 / drafting 撰写 / review 审核 / scheduled 待发 / published 已发" },
+        "publish_date": { "label": "计划发布日", "remind": true },
+        "url": { "label": "发布链接" },
+        "doc": { "label": "稿件正文 md" }
+      }
+    },
+    "channels": {
+      "file": "entities/channels.json", "prefix": "CHN", "label": "渠道与媒体", "pack": "marketing",
+      "purpose": "自有账号、投放平台、合作媒体，记账号、对接人和续费时间。",
+      "fields": {
+        "title": { "label": "渠道名", "required": true },
+        "kind": { "label": "类型：owned 自有账号 / paid 付费投放 / media 媒体 / kol 达人 / partner 合作" },
+        "org": { "label": "所属机构", "ref": "orgs" },
+        "contact": { "label": "对接人", "ref": "people" },
+        "audience": { "label": "受众与规模" },
+        "renew_date": { "label": "合作或会员到期日", "remind": true },
+        "note": { "label": "备注，如投放规则、报价" }
+      }
+    }
+  }
+}

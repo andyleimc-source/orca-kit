@@ -1,0 +1,36 @@
+{
+  "name": "sales",
+  "label": "销售",
+  "tables": {
+    "deals": {
+      "file": "entities/deals.json", "prefix": "DEL", "label": "商机", "pack": "sales",
+      "purpose": "每个在跟的商机一条，阶段和下一步一目了然。",
+      "fields": {
+        "title": { "label": "商机名", "required": true },
+        "org": { "label": "客户", "ref": "orgs" },
+        "contacts": { "label": "对接人（数组）", "ref": "people" },
+        "stage": { "label": "阶段：new 新线索 / contacted 已联系 / replied 已回复 / meeting 已约见 / proposal 已报价 / won 赢单 / lost 输单 / dormant 沉睡" },
+        "amount": { "label": "预计金额" },
+        "source": { "label": "来源：展会 / 名单 / 主动询价 / 转介绍" },
+        "next_action": { "label": "下一步" },
+        "next_action_date": { "label": "下一步日期", "remind": true },
+        "expected_close_date": { "label": "预计成交日" },
+        "doc": { "label": "沟通日志 md" }
+      }
+    },
+    "contracts": {
+      "file": "entities/contracts.json", "prefix": "CTR", "label": "合同", "pack": "sales",
+      "purpose": "已签合同，盯回款和续约。",
+      "fields": {
+        "title": { "label": "合同名", "required": true },
+        "org": { "label": "客户", "ref": "orgs" },
+        "deal": { "label": "来自商机", "ref": "deals" },
+        "amount": { "label": "金额" },
+        "signed_date": { "label": "签约日" },
+        "payment_due_date": { "label": "下笔回款日", "remind": true },
+        "renew_date": { "label": "续约日", "remind": true },
+        "doc": { "label": "合同要点 md" }
+      }
+    }
+  }
+}

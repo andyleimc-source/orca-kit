@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "tables": {
+    "people": {
+      "file": "entities/people.json", "prefix": "PER", "label": "人", "pack": "base",
+      "purpose": "常联系的人：同事、客户、伙伴、供应商的联系人。",
+      "fields": {
+        "name": { "label": "姓名", "required": true },
+        "org": { "label": "所在机构", "ref": "orgs" },
+        "title": { "label": "职位" },
+        "mobile": { "label": "手机" },
+        "emails": { "label": "邮箱（数组）" },
+        "tags": { "label": "标签（数组）" },
+        "note": { "label": "备注" }
+      }
+    },
+    "orgs": {
+      "file": "entities/orgs.json", "prefix": "ORG", "label": "机构", "pack": "base",
+      "purpose": "公司、部门、学校、政府机构等。",
+      "fields": {
+        "name": { "label": "名称", "required": true },
+        "kind": { "label": "类型：customer 客户 / partner 伙伴 / vendor 供应商 / media 媒体 / internal 本公司 / other" },
+        "website": { "label": "官网" },
+        "place": { "label": "所在地", "ref": "places" },
+        "note": { "label": "备注" }
+      }
+    },
+    "places": {
+      "file": "entities/places.json", "prefix": "PLC", "label": "地点", "pack": "base",
+      "purpose": "办公室、仓库、场馆、常去的城市和地址。",
+      "fields": {
+        "name": { "label": "名称", "required": true },
+        "address": { "label": "地址" },
+        "city": { "label": "城市" },
+        "note": { "label": "备注" }
+      }
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "name": "manager",
+  "label": "管理者",
+  "tables": {
+    "goals": {
+      "file": "entities/goals.json", "prefix": "GOL", "label": "目标", "pack": "manager",
+      "purpose": "公司、部门或个人的目标和关键结果，一条一个，盯进度和复盘日。",
+      "fields": {
+        "title": { "label": "目标", "required": true },
+        "level": { "label": "层级：company 公司 / team 团队 / personal 个人" },
+        "owner": { "label": "负责人", "ref": "people" },
+        "period": { "label": "周期，如 2026Q1" },
+        "key_results": { "label": "关键结果与当前进度" },
+        "status": { "label": "状态：on_track 正常 / at_risk 有风险 / off_track 落后 / done 完成 / dropped 放弃" },
+        "review_date": { "label": "下次复盘日", "remind": true },
+        "doc": { "label": "目标说明与复盘 md" }
+      }
+    },
+    "meetings": {
+      "file": "entities/meetings.json", "prefix": "MTG", "label": "会议", "pack": "manager",
+      "purpose": "重要会议和它的决议，事后能查到当时定了什么。",
+      "fields": {
+        "title": { "label": "会议名", "required": true },
+        "meeting_date": { "label": "会议日期" },
+        "kind": { "label": "类型：weekly 周会 / 1on1 / review 复盘 / board 董事会 / other" },
+        "attendees": { "label": "参会人（数组）", "ref": "people" },
+        "place": { "label": "地点", "ref": "places" },
+        "decisions": { "label": "决议要点" },
+        "doc": { "label": "会议纪要 md" }
+      }
+    },
+    "actions": {
+      "file": "entities/actions.json", "prefix": "ACT", "label": "待办跟踪", "pack": "manager",
+      "purpose": "会上或日常交代给别人的事，盯到交付。",
+      "fields": {
+        "title": { "label": "事项", "required": true },
+        "owner": { "label": "负责人", "ref": "people" },
+        "meeting": { "label": "来自会议", "ref": "meetings" },
+        "goal": { "label": "支撑目标", "ref": "goals" },
+        "status": { "label": "状态：open 进行中 / blocked 卡住 / done 完成 / dropped 取消" },
+        "due_date": { "label": "到期日", "remind": true },
+        "note": { "label": "进展备注" }
+      }
+    }
+  }
+}

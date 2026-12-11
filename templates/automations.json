@@ -56,6 +56,14 @@
       "runsIn": "new",
       "precheck": "none",
       "prompt": "按 SOUL.md 和 memory/alert-rules.md 体检两个 Bot：读各自 SOUL.md，跑 orca automations list --json 和 orca automations runs --limit 100 --json，找重叠、冲突、连续失败、长期空跑和等批超过 3 天的卡片。最多 3 条，按条建事项卡片给推荐改法，工作项目相关的转给工作执行官。只诊断不动手。没有新问题只回 NO_REPLY。"
+    },
+    {
+      "bot": "运维管家",
+      "name": "每周工作目录体检",
+      "cron": "0 10 * * 1",
+      "runsIn": "new",
+      "precheck": "none",
+      "prompt": "按 SOUL.md 和 {{KIT}}/docs/install.md「工作目录体检」体检 {{WORK_ROOT}}：跑 node {{KIT}}/scripts/ws.mjs scan --json，再看最近两周的 git 改动，先读 {{KIT}}/ops/workspace-rejected.md 跳过被拒过的。最多 3 条建议，每条建一张事项卡片（证据、改法、不改的代价）转给工作执行官。只看不改工作目录。没有值得提的只回 NO_REPLY。"
     }
   ]
 }

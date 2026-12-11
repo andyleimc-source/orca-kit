@@ -45,7 +45,7 @@ if (DRY) {
 
 mkdirSync(KIT, { recursive: true });
 if (resolve(SRC) !== resolve(KIT)) {
-  for (const d of ['docs', 'scripts', 'templates']) cpSync(join(SRC, d), join(KIT, d), { recursive: true });
+  for (const d of ['docs', 'scripts', 'templates', 'workspace']) cpSync(join(SRC, d), join(KIT, d), { recursive: true });
   for (const f of ['VERSION', 'CHANGELOG.md', 'AGENTS.md']) if (existsSync(join(SRC, f))) cpSync(join(SRC, f), join(KIT, f));
 }
 writeFileSync(CONFIG_PATH, JSON.stringify(cfg, null, 2) + '\n');
@@ -58,15 +58,10 @@ if (!existsSync(ops)) {
   if (spawnSync('git', ['init', '-q'], { cwd: ops }).status !== 0) console.log('提醒：ops 目录 git init 失败，检查 git 是否已安装');
 }
 
-// 工作仓库不存在就新建一个最小骨架
+// 工作目录不存在就按底座新建（ws.mjs init，已有文件不覆盖）
 if (!existsSync(cfg.workRoot)) {
-  mkdirSync(join(cfg.workRoot, 'projects'), { recursive: true });
-  writeFileSync(
-    join(cfg.workRoot, 'README.md'),
-    '# 工作仓库\n\n每个项目一个文件夹放在 projects/ 下，里面至少一份 plan.md。\n需要 Bot 定时盯的项目，在任意 md 里加一段「## 值班说明」，格式见 ~/.orca-kit/templates/duty-section.md。\n已结束的项目移到 archive/。\n'
-  );
-  if (spawnSync('git', ['init', '-q'], { cwd: cfg.workRoot }).status !== 0) console.log('提醒：工作仓库 git init 失败，检查 git 是否已安装');
-  console.log('已新建工作仓库', cfg.workRoot);
+  const r = spawnSync(process.execPath, [join(KIT, 'scripts', 'ws.mjs'), 'init', '--root', cfg.workRoot], { stdio: 'inherit' });
+  if (r.status !== 0) console.log('提醒：工作目录初始化失败，手动跑 node scripts/ws.mjs init 看报错');
 }
 
 console.log(`已安装 orca-bot-kit ${version} 到 ${KIT}`);

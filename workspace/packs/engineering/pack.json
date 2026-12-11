@@ -1,0 +1,60 @@
+{
+  "name": "engineering",
+  "label": "研发",
+  "tables": {
+    "services": {
+      "file": "entities/services.json", "prefix": "SVC", "label": "系统与服务", "pack": "engineering",
+      "purpose": "名下的系统、服务、仓库，谁负责、跑在哪、怎么找。",
+      "fields": {
+        "title": { "label": "系统或服务名", "required": true },
+        "kind": { "label": "类型：app 应用 / api 接口 / job 定时任务 / infra 基础设施 / tool 工具" },
+        "owner": { "label": "负责人", "ref": "people" },
+        "host_place": { "label": "部署位置（机房或办公室）", "ref": "places" },
+        "vendor": { "label": "云厂商或托管方", "ref": "orgs" },
+        "repo": { "label": "代码仓库地址" },
+        "status": { "label": "状态：live 线上 / building 建设中 / deprecated 待下线 / retired 已下线" },
+        "doc": { "label": "架构与运维手册 md" }
+      }
+    },
+    "versions": {
+      "file": "entities/versions.json", "prefix": "VER", "label": "上线版本", "pack": "engineering",
+      "purpose": "每次上线的版本记录，出事时能查到什么时候改了什么。",
+      "fields": {
+        "title": { "label": "版本号或上线名", "required": true },
+        "service": { "label": "所属服务", "ref": "services" },
+        "deployer": { "label": "上线人", "ref": "people" },
+        "deploy_date": { "label": "上线日" },
+        "changes": { "label": "改动摘要" },
+        "rollback": { "label": "回滚办法" },
+        "doc": { "label": "上线记录 md" }
+      }
+    },
+    "incidents": {
+      "file": "entities/incidents.json", "prefix": "INC", "label": "故障", "pack": "engineering",
+      "purpose": "线上故障和复盘，改进项跟到做完。",
+      "fields": {
+        "title": { "label": "故障概述", "required": true },
+        "service": { "label": "影响服务", "ref": "services" },
+        "owner": { "label": "复盘负责人", "ref": "people" },
+        "severity": { "label": "级别：sev1 严重 / sev2 重要 / sev3 一般" },
+        "status": { "label": "状态：open 处理中 / mitigated 已止血 / postmortem 复盘中 / closed 关闭" },
+        "incident_date": { "label": "发生日" },
+        "followup_date": { "label": "改进项检查日", "remind": true },
+        "doc": { "label": "时间线与复盘 md" }
+      }
+    },
+    "expiries": {
+      "file": "entities/expiries.json", "prefix": "EXP", "label": "到期事项", "pack": "engineering",
+      "purpose": "证书、域名、许可证、依赖版本等会到期的东西，到期前提醒。",
+      "fields": {
+        "title": { "label": "名称，如 example.com 证书", "required": true },
+        "kind": { "label": "类型：cert 证书 / domain 域名 / license 许可证 / dependency 依赖版本 / subscription 订阅" },
+        "service": { "label": "关联服务", "ref": "services" },
+        "vendor": { "label": "提供方", "ref": "orgs" },
+        "owner": { "label": "负责人", "ref": "people" },
+        "expire_date": { "label": "到期日", "remind": true },
+        "renew_method": { "label": "续期方式，如自动续 / 手动 / 换版本" }
+      }
+    }
+  }
+}

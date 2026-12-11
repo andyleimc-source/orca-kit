@@ -3,6 +3,7 @@
 ## 扫描范围
 - {{WORK_ROOT}} 里的活跃项目，跳过 archive/、已归档、已冻结的目录（冻结清单记在 MEMORY.md）。
 - 看 plan.md、progress.md、handoff.md、README、待办清单里带日期的事项，以及 `due:`、`截止`、`deadline` 等字样。
+- 实体表：`entities/schema.json` 里标了 `remind` 的日期字段（如下次跟进、回款、续约、证书到期），逐条看对应数据文件。
 - {{OWNER}} 口头交代过的期限，也记进 MEMORY.md 一起看。
 
 ## 只报有后果的日期

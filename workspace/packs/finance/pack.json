@@ -1,0 +1,62 @@
+{
+  "name": "finance",
+  "label": "财务",
+  "tables": {
+    "budgets": {
+      "file": "entities/budgets.json", "prefix": "BDG", "label": "预算", "pack": "finance",
+      "purpose": "各部门或项目的预算额度和执行情况。",
+      "fields": {
+        "title": { "label": "预算名，如 市场部 2026Q1", "required": true },
+        "owner": { "label": "预算负责人", "ref": "people" },
+        "period": { "label": "周期，如 2026Q1" },
+        "amount": { "label": "预算金额" },
+        "spent": { "label": "已用金额" },
+        "status": { "label": "状态：draft 编制中 / approved 已批 / closed 已结" },
+        "review_date": { "label": "执行检查日", "remind": true },
+        "doc": { "label": "预算说明 md" }
+      }
+    },
+    "invoices": {
+      "file": "entities/invoices.json", "prefix": "INV", "label": "发票与往来款", "pack": "finance",
+      "purpose": "开出和收到的发票，应收应付一条一条盯。",
+      "fields": {
+        "title": { "label": "发票号或款项名", "required": true },
+        "direction": { "label": "方向：receivable 应收 / payable 应付" },
+        "org": { "label": "对方机构", "ref": "orgs" },
+        "amount": { "label": "金额" },
+        "status": { "label": "状态：draft 待开 / issued 已开 / paid 已结清 / overdue 逾期 / void 作废" },
+        "issue_date": { "label": "开票日" },
+        "due_date": { "label": "到期日", "remind": true },
+        "doc": { "label": "对账与沟通记录 md" }
+      }
+    },
+    "expenses": {
+      "file": "entities/expenses.json", "prefix": "EXS", "label": "报销", "pack": "finance",
+      "purpose": "员工报销单，跟审批和打款。",
+      "fields": {
+        "title": { "label": "报销事由", "required": true },
+        "claimant": { "label": "报销人", "ref": "people" },
+        "budget": { "label": "挂靠预算", "ref": "budgets" },
+        "amount": { "label": "金额" },
+        "status": { "label": "状态：submitted 已提交 / approved 已批 / paid 已打款 / rejected 驳回" },
+        "submit_date": { "label": "提交日" },
+        "pay_date": { "label": "计划打款日", "remind": true },
+        "note": { "label": "备注，如票据缺失" }
+      }
+    },
+    "payments": {
+      "file": "entities/payments.json", "prefix": "PAY", "label": "供应商付款", "pack": "finance",
+      "purpose": "对供应商的付款计划，按合同节点和账期盯付款日。",
+      "fields": {
+        "title": { "label": "付款事项", "required": true },
+        "vendor": { "label": "供应商", "ref": "orgs" },
+        "contact": { "label": "供应商对接人", "ref": "people" },
+        "invoice": { "label": "对应发票", "ref": "invoices" },
+        "amount": { "label": "金额" },
+        "status": { "label": "状态：scheduled 已排 / approved 已批 / paid 已付 / held 暂缓" },
+        "pay_date": { "label": "付款日", "remind": true },
+        "note": { "label": "备注，如合同节点、账期" }
+      }
+    }
+  }
+}
