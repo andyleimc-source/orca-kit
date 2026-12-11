@@ -178,6 +178,7 @@ function loadEntities() {
   if (!schema) return { schema: null, data: {} };
   const data = {};
   for (const [k, t] of Object.entries(schema.tables)) {
+    if (t.snapshot) continue; // 只读快照（格式不定），只登记不校验
     const f = join(ROOT, t.file);
     try {
       data[k] = existsSync(f) ? readJSON(f) : null;
