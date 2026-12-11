@@ -1,4 +1,4 @@
-# 给 AI 的安装说明（orca-bot-kit）
+# 给 AI 的安装说明（orca-kit）
 
 你是在帮用户（下文称「主人」）在他自己电脑上装好一套 Orca 工作体系：两个 Bot（工作执行官、运维管家）加一个工作目录。工作目录没有就新建，已有就帮他梳理升级。先读 [docs/framework.md](docs/framework.md) 理解思路，再按下面步骤做。细节和命令参数在 [docs/install.md](docs/install.md)，坑点在 [docs/pitfalls.md](docs/pitfalls.md)。
 

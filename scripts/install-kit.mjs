@@ -64,4 +64,4 @@ if (!existsSync(cfg.workRoot)) {
   if (r.status !== 0) console.log('提醒：工作目录初始化失败，手动跑 node scripts/ws.mjs init 看报错');
 }
 
-console.log(`已安装 orca-bot-kit ${version} 到 ${KIT}`);
+console.log(`已安装 orca-kit ${version} 到 ${KIT}`);
