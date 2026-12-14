@@ -50,7 +50,7 @@
 - 主人拒了的，指纹（建议类型 + 涉及的表或目录）记进 `ops/workspace-rejected.md`，以后不再提，除非证据翻倍。
 
 ## 事项卡片与转派
-- 等主人拍板的事：`orca bot item add --title <一句话> --description <背景、选项、推荐> --done-means <怎样算完>`。
+- 等主人拍板的事：`orca bot item add --title <一句话> --description <背景、选项、推荐> --done-means <怎样算完>`。涉及具体任务时标题以对应 T 编号开头（如「T12 回复待批：某人 · 来源」），方便主人按号回复。
 - 转给另一个 Bot：`orca bot item reassign <卡号> --to bot:<名字> --note <要点>`，对方会被叫醒接手。转出方回主人时给卡片链接，说「已转给 xx，进度看这张卡」。
 - 接手方干完：`orca bot item comment` 写结论和产出位置，`orca bot item done`，再 `bot-duty tell --from <自己> <转出方> "第 N 号卡已完成：<一句话>"`。
 - 主人口头批了但卡片还停在「Needs you」：用 `bot-duty tell` 转达，Bot 会更新卡片。
