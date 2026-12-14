@@ -1,4 +1,8 @@
-# 更新记录
+# 更新记录 / Changelog
+
+## 0.3.0
+- 新增原生英文支持（`install-kit.mjs --lang en`；默认保持 `--lang zh` 向后兼容）。英文安装默认工作日闸门为 `weekday`（周一到周五），Bot 为 `Work Chief` 与 `Ops Guard`，全套脚本、模板、工作区底座（`skeleton-en`、`RULES.en.md`、`ENTITIES.en.md`）、9 个职业包（`pack.json` 英文字段 + `PACK.en.md`）与 `bot-duty.mjs`（同时支持 `## Duty` / `Duty · ` / `Duty Sync · `）全面双语化。
+- Added native English support (`--lang en`, preserving `--lang zh` backward compatibility): English entry guides (`README.en.md`, `AGENTS.en.md`, `docs/*.en.md`), English Bot templates (`Work Chief`, `Ops Guard`), `workspace/skeleton-en`, English rules/entity specs, bilingual schema metadata and `PACK.en.md` across all 9 opt-in role packs, plus bilingual duty scanning in `bot-duty.mjs`.
 
 ## 0.2.1
 - 收发室需处理/回复的消息若无对应任务必自动建 `T` 任务；工作执行官待批卡片标题和决策条目统一带 `T` 编号（无任务按 `1/2/3` 顺排），方便主人按号回复。

@@ -3,60 +3,192 @@
   "label": "财务",
   "tables": {
     "budgets": {
-      "file": "entities/budgets.json", "prefix": "BDG", "label": "预算", "pack": "finance",
+      "file": "entities/budgets.json",
+      "prefix": "BDG",
+      "label": "预算",
+      "pack": "finance",
       "purpose": "各部门或项目的预算额度和执行情况。",
       "fields": {
-        "title": { "label": "预算名，如 市场部 2026Q1", "required": true },
-        "owner": { "label": "预算负责人", "ref": "people" },
-        "period": { "label": "周期，如 2026Q1" },
-        "amount": { "label": "预算金额" },
-        "spent": { "label": "已用金额" },
-        "status": { "label": "状态：draft 编制中 / approved 已批 / closed 已结" },
-        "review_date": { "label": "执行检查日", "remind": true },
-        "doc": { "label": "预算说明 md" }
-      }
+        "title": {
+          "label": "预算名，如 市场部 2026Q1",
+          "required": true,
+          "label_en": "Budget Name (e.g. Marketing 2026Q1)"
+        },
+        "owner": {
+          "label": "预算负责人",
+          "ref": "people",
+          "label_en": "Budget Owner"
+        },
+        "period": {
+          "label": "周期，如 2026Q1",
+          "label_en": "Period (e.g. 2026Q1)"
+        },
+        "amount": {
+          "label": "预算金额",
+          "label_en": "Budget Amount"
+        },
+        "spent": {
+          "label": "已用金额",
+          "label_en": "Spent Amount"
+        },
+        "status": {
+          "label": "状态：draft 编制中 / approved 已批 / closed 已结",
+          "label_en": "Status: draft / approved / closed"
+        },
+        "review_date": {
+          "label": "执行检查日",
+          "remind": true,
+          "label_en": "Review Date"
+        },
+        "doc": {
+          "label": "预算说明 md",
+          "label_en": "Budget Notes (.md)"
+        }
+      },
+      "label_en": "Budgets",
+      "purpose_en": "Department or project budget allocations and spend tracking."
     },
     "invoices": {
-      "file": "entities/invoices.json", "prefix": "INV", "label": "发票与往来款", "pack": "finance",
+      "file": "entities/invoices.json",
+      "prefix": "INV",
+      "label": "发票与往来款",
+      "pack": "finance",
       "purpose": "开出和收到的发票，应收应付一条一条盯。",
       "fields": {
-        "title": { "label": "发票号或款项名", "required": true },
-        "direction": { "label": "方向：receivable 应收 / payable 应付" },
-        "org": { "label": "对方机构", "ref": "orgs" },
-        "amount": { "label": "金额" },
-        "status": { "label": "状态：draft 待开 / issued 已开 / paid 已结清 / overdue 逾期 / void 作废" },
-        "issue_date": { "label": "开票日" },
-        "due_date": { "label": "到期日", "remind": true },
-        "doc": { "label": "对账与沟通记录 md" }
-      }
+        "title": {
+          "label": "发票号或款项名",
+          "required": true,
+          "label_en": "Invoice # or Item Name"
+        },
+        "direction": {
+          "label": "方向：receivable 应收 / payable 应付",
+          "label_en": "Direction: receivable / payable"
+        },
+        "org": {
+          "label": "对方机构",
+          "ref": "orgs",
+          "label_en": "Counterparty Org"
+        },
+        "amount": {
+          "label": "金额",
+          "label_en": "Amount"
+        },
+        "status": {
+          "label": "状态：draft 待开 / issued 已开 / paid 已结清 / overdue 逾期 / void 作废",
+          "label_en": "Status: draft / issued / paid / overdue / void"
+        },
+        "issue_date": {
+          "label": "开票日",
+          "label_en": "Issue Date"
+        },
+        "due_date": {
+          "label": "到期日",
+          "remind": true,
+          "label_en": "Due Date"
+        },
+        "doc": {
+          "label": "对账与沟通记录 md",
+          "label_en": "Reconciliation Log (.md)"
+        }
+      },
+      "label_en": "Invoices",
+      "purpose_en": "Receivables and payables tracked invoice by invoice."
     },
     "expenses": {
-      "file": "entities/expenses.json", "prefix": "EXS", "label": "报销", "pack": "finance",
+      "file": "entities/expenses.json",
+      "prefix": "EXS",
+      "label": "报销",
+      "pack": "finance",
       "purpose": "员工报销单，跟审批和打款。",
       "fields": {
-        "title": { "label": "报销事由", "required": true },
-        "claimant": { "label": "报销人", "ref": "people" },
-        "budget": { "label": "挂靠预算", "ref": "budgets" },
-        "amount": { "label": "金额" },
-        "status": { "label": "状态：submitted 已提交 / approved 已批 / paid 已打款 / rejected 驳回" },
-        "submit_date": { "label": "提交日" },
-        "pay_date": { "label": "计划打款日", "remind": true },
-        "note": { "label": "备注，如票据缺失" }
-      }
+        "title": {
+          "label": "报销事由",
+          "required": true,
+          "label_en": "Expense Description"
+        },
+        "claimant": {
+          "label": "报销人",
+          "ref": "people",
+          "label_en": "Claimant"
+        },
+        "budget": {
+          "label": "挂靠预算",
+          "ref": "budgets",
+          "label_en": "Budget"
+        },
+        "amount": {
+          "label": "金额",
+          "label_en": "Amount"
+        },
+        "status": {
+          "label": "状态：submitted 已提交 / approved 已批 / paid 已打款 / rejected 驳回",
+          "label_en": "Status: submitted / approved / paid / rejected"
+        },
+        "submit_date": {
+          "label": "提交日",
+          "label_en": "Submit Date"
+        },
+        "pay_date": {
+          "label": "计划打款日",
+          "remind": true,
+          "label_en": "Planned Payout Date"
+        },
+        "note": {
+          "label": "备注，如票据缺失",
+          "label_en": "Notes (e.g. missing receipt)"
+        }
+      },
+      "label_en": "Expenses",
+      "purpose_en": "Expense claims tracked from approval through payout."
     },
     "payments": {
-      "file": "entities/payments.json", "prefix": "PAY", "label": "供应商付款", "pack": "finance",
+      "file": "entities/payments.json",
+      "prefix": "PAY",
+      "label": "供应商付款",
+      "pack": "finance",
       "purpose": "对供应商的付款计划，按合同节点和账期盯付款日。",
       "fields": {
-        "title": { "label": "付款事项", "required": true },
-        "vendor": { "label": "供应商", "ref": "orgs" },
-        "contact": { "label": "供应商对接人", "ref": "people" },
-        "invoice": { "label": "对应发票", "ref": "invoices" },
-        "amount": { "label": "金额" },
-        "status": { "label": "状态：scheduled 已排 / approved 已批 / paid 已付 / held 暂缓" },
-        "pay_date": { "label": "付款日", "remind": true },
-        "note": { "label": "备注，如合同节点、账期" }
-      }
+        "title": {
+          "label": "付款事项",
+          "required": true,
+          "label_en": "Payment Description"
+        },
+        "vendor": {
+          "label": "供应商",
+          "ref": "orgs",
+          "label_en": "Vendor"
+        },
+        "contact": {
+          "label": "供应商对接人",
+          "ref": "people",
+          "label_en": "Vendor Contact"
+        },
+        "invoice": {
+          "label": "对应发票",
+          "ref": "invoices",
+          "label_en": "Linked Invoice"
+        },
+        "amount": {
+          "label": "金额",
+          "label_en": "Amount"
+        },
+        "status": {
+          "label": "状态：scheduled 已排 / approved 已批 / paid 已付 / held 暂缓",
+          "label_en": "Status: scheduled / approved / paid / held"
+        },
+        "pay_date": {
+          "label": "付款日",
+          "remind": true,
+          "label_en": "Payment Date"
+        },
+        "note": {
+          "label": "备注，如合同节点、账期",
+          "label_en": "Notes (milestone, terms)"
+        }
+      },
+      "label_en": "Vendor Payments",
+      "purpose_en": "Scheduled vendor payouts tracked by contract milestones and terms."
     }
-  }
+  },
+  "label_en": "Finance"
 }

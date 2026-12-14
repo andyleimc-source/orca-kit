@@ -3,45 +3,142 @@
   "label": "运营",
   "tables": {
     "activities": {
-      "file": "entities/activities.json", "prefix": "ACV", "label": "运营活动", "pack": "operations",
+      "file": "entities/activities.json",
+      "prefix": "ACV",
+      "label": "运营活动",
+      "pack": "operations",
       "purpose": "用户活动、内容专题、拉新促活等运营动作，管排期和数据。",
       "fields": {
-        "title": { "label": "活动名", "required": true },
-        "kind": { "label": "类型：acquisition 拉新 / retention 促活 / content 内容专题 / holiday 节日 / offline 线下" },
-        "owner": { "label": "负责人", "ref": "people" },
-        "community": { "label": "面向社群或阵地", "ref": "communities" },
-        "status": { "label": "状态：planning 筹备 / running 进行中 / done 结束 / cancelled 取消" },
-        "start_date": { "label": "开始日" },
-        "end_date": { "label": "结束日", "remind": true },
-        "goal": { "label": "目标与实际数据" },
-        "doc": { "label": "方案与复盘 md" }
-      }
+        "title": {
+          "label": "活动名",
+          "required": true,
+          "label_en": "Activity Name"
+        },
+        "kind": {
+          "label": "类型：acquisition 拉新 / retention 促活 / content 内容专题 / holiday 节日 / offline 线下",
+          "label_en": "Kind: acquisition / retention / content / holiday / offline"
+        },
+        "owner": {
+          "label": "负责人",
+          "ref": "people",
+          "label_en": "Owner"
+        },
+        "community": {
+          "label": "面向社群或阵地",
+          "ref": "communities",
+          "label_en": "Target Community"
+        },
+        "status": {
+          "label": "状态：planning 筹备 / running 进行中 / done 结束 / cancelled 取消",
+          "label_en": "Status: planning / running / done / cancelled"
+        },
+        "start_date": {
+          "label": "开始日",
+          "label_en": "Start Date"
+        },
+        "end_date": {
+          "label": "结束日",
+          "remind": true,
+          "label_en": "End Date"
+        },
+        "goal": {
+          "label": "目标与实际数据",
+          "label_en": "Goal vs Actual"
+        },
+        "doc": {
+          "label": "方案与复盘 md",
+          "label_en": "Plan & Retro (.md)"
+        }
+      },
+      "label_en": "Ops Activities",
+      "purpose_en": "Acquisition, retention, and community campaigns with schedule and results."
     },
     "communities": {
-      "file": "entities/communities.json", "prefix": "COM", "label": "用户阵地", "pack": "operations",
+      "file": "entities/communities.json",
+      "prefix": "COM",
+      "label": "用户阵地",
+      "pack": "operations",
       "purpose": "微信群、公众号、小程序、论坛等运营阵地，记规模、负责人和维护节奏。",
       "fields": {
-        "title": { "label": "阵地名", "required": true },
-        "kind": { "label": "类型：wechat_group 微信群 / official_account 公众号 / mini_program 小程序 / forum 论坛 / app 应用内 / other" },
-        "owner": { "label": "运营负责人", "ref": "people" },
-        "size": { "label": "规模，如人数或粉丝数" },
-        "rules": { "label": "运营规则摘要" },
-        "check_date": { "label": "下次数据检查日", "remind": true },
-        "doc": { "label": "运营手册 md" }
-      }
+        "title": {
+          "label": "阵地名",
+          "required": true,
+          "label_en": "Community Name"
+        },
+        "kind": {
+          "label": "类型：wechat_group 微信群 / official_account 公众号 / mini_program 小程序 / forum 论坛 / app 应用内 / other",
+          "label_en": "Kind: chat_group / channel / mini_app / forum / in_app / other"
+        },
+        "owner": {
+          "label": "运营负责人",
+          "ref": "people",
+          "label_en": "Ops Owner"
+        },
+        "size": {
+          "label": "规模，如人数或粉丝数",
+          "label_en": "Member / Follower Count"
+        },
+        "rules": {
+          "label": "运营规则摘要",
+          "label_en": "Operating Rules Summary"
+        },
+        "check_date": {
+          "label": "下次数据检查日",
+          "remind": true,
+          "label_en": "Next Metrics Check Date"
+        },
+        "doc": {
+          "label": "运营手册 md",
+          "label_en": "Playbook (.md)"
+        }
+      },
+      "label_en": "Communities",
+      "purpose_en": "User groups, forums, and owned channels with size, owner, and cadence."
     },
     "routines": {
-      "file": "entities/routines.json", "prefix": "RTN", "label": "日常事务", "pack": "operations",
+      "file": "entities/routines.json",
+      "prefix": "RTN",
+      "label": "日常事务",
+      "pack": "operations",
       "purpose": "周期性的运营事务和供应商事项，如采购、续约、对账、巡检。",
       "fields": {
-        "title": { "label": "事务名", "required": true },
-        "vendor": { "label": "相关供应商", "ref": "orgs" },
-        "contact": { "label": "对接人", "ref": "people" },
-        "place": { "label": "相关地点", "ref": "places" },
-        "cycle": { "label": "周期：weekly / monthly / quarterly / yearly / once" },
-        "next_date": { "label": "下次处理日", "remind": true },
-        "note": { "label": "做法与注意点" }
-      }
+        "title": {
+          "label": "事务名",
+          "required": true,
+          "label_en": "Routine Name"
+        },
+        "vendor": {
+          "label": "相关供应商",
+          "ref": "orgs",
+          "label_en": "Related Vendor"
+        },
+        "contact": {
+          "label": "对接人",
+          "ref": "people",
+          "label_en": "Contact Person"
+        },
+        "place": {
+          "label": "相关地点",
+          "ref": "places",
+          "label_en": "Location"
+        },
+        "cycle": {
+          "label": "周期：weekly / monthly / quarterly / yearly / once",
+          "label_en": "Cycle: weekly / monthly / quarterly / yearly / once"
+        },
+        "next_date": {
+          "label": "下次处理日",
+          "remind": true,
+          "label_en": "Next Run Date"
+        },
+        "note": {
+          "label": "做法与注意点",
+          "label_en": "Runbook & Notes"
+        }
+      },
+      "label_en": "Routines",
+      "purpose_en": "Recurring ops chores and vendor checks (renewals, audits, reconciliations)."
     }
-  }
+  },
+  "label_en": "Operations"
 }

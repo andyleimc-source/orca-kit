@@ -3,7 +3,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { CONFIG_PATH, KIT, OPS_BOT, ORCA, WORK_BOT, listAutomations, listBots, loadConfig, orca } from './lib.mjs';
+import { CONFIG_PATH, KIT, ORCA, botNames, langOf, listAutomations, listBots, loadConfig, orca } from './lib.mjs';
 
 let bad = 0;
 const ok = (cond, msg, hint = '') => {
@@ -11,26 +11,44 @@ const ok = (cond, msg, hint = '') => {
   if (!cond) bad++;
 };
 
-ok(existsSync(CONFIG_PATH), `配置 ${CONFIG_PATH}`, '跑 install-kit.mjs');
+ok(existsSync(CONFIG_PATH), `Config ${CONFIG_PATH}`, 'Run install-kit.mjs');
 const cfg = loadConfig();
-ok(existsSync(cfg.workRoot), `工作仓库 ${cfg.workRoot}`);
-if (!existsSync(join(cfg.workRoot, '.git'))) console.log(`! 提醒：工作仓库没用 git 管理，Bot 看不到每日改动记录（不算失败）`);
-else ok(true, '工作仓库已用 git 管理');
-ok(existsSync(join(KIT, 'ops')), '运维记录目录 ops/');
+const en = langOf(cfg) === 'en';
+const { work, ops } = botNames(cfg);
+
+ok(existsSync(cfg.workRoot), en ? `Workspace ${cfg.workRoot}` : `工作仓库 ${cfg.workRoot}`);
+if (!existsSync(join(cfg.workRoot, '.git'))) {
+  console.log(
+    en
+      ? '! Note: workspace is not a git repo, so Bots cannot read daily commit logs (not an error)'
+      : '! 提醒：工作仓库没用 git 管理，Bot 看不到每日改动记录（不算失败）'
+  );
+} else {
+  ok(true, en ? 'Workspace uses git' : '工作仓库已用 git 管理');
+}
+ok(existsSync(join(KIT, 'ops')), en ? 'Ops log folder ops/' : '运维记录目录 ops/');
 
 const status = orca(['status'], { json: true, allowFail: true });
-ok(!!status, `Orca 运行中（${ORCA}）`, '打开 Orca 应用并登录');
+ok(!!status, en ? `Orca running (${ORCA})` : `Orca 运行中（${ORCA}）`, en ? 'Open Orca and sign in' : '打开 Orca 应用并登录');
 if (!status) process.exit(1);
 
 const bots = new Set(listBots().map((b) => b.name));
-for (const b of [WORK_BOT, OPS_BOT]) ok(bots.has(b), `Bot「${b}」`, '在 Orca 里创建，名字必须一字不差');
+for (const b of [work, ops]) {
+  ok(bots.has(b), en ? `Bot "${b}"` : `Bot「${b}」`, en ? 'Create in Orca with this exact name' : '在 Orca 里创建，名字必须一字不差');
+}
 
 const names = new Set(listAutomations().map((a) => a.name));
-const tpl = JSON.parse(readFileSync(join(KIT, 'templates/automations.json'), 'utf8')).automations;
-for (const a of tpl) ok(names.has(a.name), `定时任务「${a.name}」`, '跑 install-automations.mjs');
+const tplFile = en ? 'templates/automations.en.json' : 'templates/automations.json';
+const tpl = JSON.parse(readFileSync(join(KIT, tplFile), 'utf8')).automations;
+for (const a of tpl) {
+  ok(names.has(a.name), en ? `Automation "${a.name}"` : `定时任务「${a.name}」`, en ? 'Run install-automations.mjs' : '跑 install-automations.mjs');
+}
 
 const wd = spawnSync(process.execPath, [join(KIT, 'scripts', 'workday.mjs')], { encoding: 'utf8' });
-ok(wd.status === 0 || wd.status === 1, `工作日闸门能跑（今天：${(wd.stdout || '').trim()}）`);
+ok(
+  wd.status === 0 || wd.status === 1,
+  en ? `Workday gate works (today: ${(wd.stdout || '').trim()})` : `工作日闸门能跑（今天：${(wd.stdout || '').trim()}）`
+);
 
-console.log(bad ? `\n有 ${bad} 项没通过` : '\n全部通过');
+console.log(bad ? (en ? `\n${bad} check(s) failed` : `\n有 ${bad} 项没通过`) : en ? '\nAll checks passed' : '\n全部通过');
 process.exit(bad ? 1 : 0);

@@ -10,9 +10,21 @@ export const CONFIG_PATH = join(KIT, 'config.json');
 export const BOTS_DIR = process.env.ORCA_BOTS_DIR || join(HOME, '.orca', 'bots');
 export const WORK_BOT = '工作执行官';
 export const OPS_BOT = '运维管家';
+export const BOT_NAMES = {
+  zh: { work: WORK_BOT, ops: OPS_BOT },
+  en: { work: 'Work Chief', ops: 'Ops Guard' },
+};
 
 export const argv = process.argv.slice(2);
 export const DRY = argv.includes('--dry-run');
+
+export function langOf(cfg) {
+  return cfg?.lang === 'en' ? 'en' : 'zh';
+}
+
+export function botNames(cfg) {
+  return BOT_NAMES[langOf(cfg)];
+}
 
 export function loadConfig({ required = true } = {}) {
   if (!existsSync(CONFIG_PATH)) {
@@ -24,6 +36,8 @@ export function loadConfig({ required = true } = {}) {
 }
 
 export function fill(text, cfg) {
+  const bots = botNames(cfg);
+  const en = langOf(cfg) === 'en';
   const map = {
     OWNER: cfg.owner,
     WORK_ROOT: cfg.workRoot,
@@ -31,7 +45,15 @@ export function fill(text, cfg) {
     NODE: cfg.node || process.execPath,
     TZ: cfg.timezone,
     VERSION: cfg.version,
-    WORKDAY_MODE: cfg.workdayMode === 'cn' ? '中国法定工作日（含调休）' : '周一到周五',
+    WORK_BOT: bots.work,
+    OPS_BOT: bots.ops,
+    WORKDAY_MODE: en
+      ? cfg.workdayMode === 'cn'
+        ? 'China statutory workdays (with makeup days)'
+        : 'Monday–Friday'
+      : cfg.workdayMode === 'cn'
+        ? '中国法定工作日（含调休）'
+        : '周一到周五',
     DATE: today(cfg.timezone),
   };
   return text.replace(/\{\{(\w+)\}\}/g, (m, k) => (k in map && map[k] != null ? String(map[k]) : m));

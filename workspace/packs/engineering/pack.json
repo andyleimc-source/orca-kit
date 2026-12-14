@@ -3,58 +3,185 @@
   "label": "研发",
   "tables": {
     "services": {
-      "file": "entities/services.json", "prefix": "SVC", "label": "系统与服务", "pack": "engineering",
+      "file": "entities/services.json",
+      "prefix": "SVC",
+      "label": "系统与服务",
+      "pack": "engineering",
       "purpose": "名下的系统、服务、仓库，谁负责、跑在哪、怎么找。",
       "fields": {
-        "title": { "label": "系统或服务名", "required": true },
-        "kind": { "label": "类型：app 应用 / api 接口 / job 定时任务 / infra 基础设施 / tool 工具" },
-        "owner": { "label": "负责人", "ref": "people" },
-        "host_place": { "label": "部署位置（机房或办公室）", "ref": "places" },
-        "vendor": { "label": "云厂商或托管方", "ref": "orgs" },
-        "repo": { "label": "代码仓库地址" },
-        "status": { "label": "状态：live 线上 / building 建设中 / deprecated 待下线 / retired 已下线" },
-        "doc": { "label": "架构与运维手册 md" }
-      }
+        "title": {
+          "label": "系统或服务名",
+          "required": true,
+          "label_en": "Service / System Name"
+        },
+        "kind": {
+          "label": "类型：app 应用 / api 接口 / job 定时任务 / infra 基础设施 / tool 工具",
+          "label_en": "Kind: app / api / job / infra / tool"
+        },
+        "owner": {
+          "label": "负责人",
+          "ref": "people",
+          "label_en": "Owner"
+        },
+        "host_place": {
+          "label": "部署位置（机房或办公室）",
+          "ref": "places",
+          "label_en": "Hosting Location"
+        },
+        "vendor": {
+          "label": "云厂商或托管方",
+          "ref": "orgs",
+          "label_en": "Cloud / Hosting Provider"
+        },
+        "repo": {
+          "label": "代码仓库地址",
+          "label_en": "Repository URL"
+        },
+        "status": {
+          "label": "状态：live 线上 / building 建设中 / deprecated 待下线 / retired 已下线",
+          "label_en": "Status: live / building / deprecated / retired"
+        },
+        "doc": {
+          "label": "架构与运维手册 md",
+          "label_en": "Architecture & Runbook (.md)"
+        }
+      },
+      "label_en": "Services",
+      "purpose_en": "Systems, services, and repositories—who owns them, where they run, and where docs live."
     },
     "versions": {
-      "file": "entities/versions.json", "prefix": "VER", "label": "上线版本", "pack": "engineering",
+      "file": "entities/versions.json",
+      "prefix": "VER",
+      "label": "上线版本",
+      "pack": "engineering",
       "purpose": "每次上线的版本记录，出事时能查到什么时候改了什么。",
       "fields": {
-        "title": { "label": "版本号或上线名", "required": true },
-        "service": { "label": "所属服务", "ref": "services" },
-        "deployer": { "label": "上线人", "ref": "people" },
-        "deploy_date": { "label": "上线日" },
-        "changes": { "label": "改动摘要" },
-        "rollback": { "label": "回滚办法" },
-        "doc": { "label": "上线记录 md" }
-      }
+        "title": {
+          "label": "版本号或上线名",
+          "required": true,
+          "label_en": "Version or Release Name"
+        },
+        "service": {
+          "label": "所属服务",
+          "ref": "services",
+          "label_en": "Service"
+        },
+        "deployer": {
+          "label": "上线人",
+          "ref": "people",
+          "label_en": "Deployed By"
+        },
+        "deploy_date": {
+          "label": "上线日",
+          "label_en": "Deploy Date"
+        },
+        "changes": {
+          "label": "改动摘要",
+          "label_en": "Change Summary"
+        },
+        "rollback": {
+          "label": "回滚办法",
+          "label_en": "Rollback Plan"
+        },
+        "doc": {
+          "label": "上线记录 md",
+          "label_en": "Release Notes (.md)"
+        }
+      },
+      "label_en": "Releases",
+      "purpose_en": "Deployment log to trace what changed and how to roll back."
     },
     "incidents": {
-      "file": "entities/incidents.json", "prefix": "INC", "label": "故障", "pack": "engineering",
+      "file": "entities/incidents.json",
+      "prefix": "INC",
+      "label": "故障",
+      "pack": "engineering",
       "purpose": "线上故障和复盘，改进项跟到做完。",
       "fields": {
-        "title": { "label": "故障概述", "required": true },
-        "service": { "label": "影响服务", "ref": "services" },
-        "owner": { "label": "复盘负责人", "ref": "people" },
-        "severity": { "label": "级别：sev1 严重 / sev2 重要 / sev3 一般" },
-        "status": { "label": "状态：open 处理中 / mitigated 已止血 / postmortem 复盘中 / closed 关闭" },
-        "incident_date": { "label": "发生日" },
-        "followup_date": { "label": "改进项检查日", "remind": true },
-        "doc": { "label": "时间线与复盘 md" }
-      }
+        "title": {
+          "label": "故障概述",
+          "required": true,
+          "label_en": "Incident Summary"
+        },
+        "service": {
+          "label": "影响服务",
+          "ref": "services",
+          "label_en": "Affected Service"
+        },
+        "owner": {
+          "label": "复盘负责人",
+          "ref": "people",
+          "label_en": "Postmortem Owner"
+        },
+        "severity": {
+          "label": "级别：sev1 严重 / sev2 重要 / sev3 一般",
+          "label_en": "Severity: sev1 / sev2 / sev3"
+        },
+        "status": {
+          "label": "状态：open 处理中 / mitigated 已止血 / postmortem 复盘中 / closed 关闭",
+          "label_en": "Status: open / mitigated / postmortem / closed"
+        },
+        "incident_date": {
+          "label": "发生日",
+          "label_en": "Incident Date"
+        },
+        "followup_date": {
+          "label": "改进项检查日",
+          "remind": true,
+          "label_en": "Follow-up Due Date"
+        },
+        "doc": {
+          "label": "时间线与复盘 md",
+          "label_en": "Timeline & Postmortem (.md)"
+        }
+      },
+      "label_en": "Incidents",
+      "purpose_en": "Production incidents and postmortems tracked until follow-up actions close."
     },
     "expiries": {
-      "file": "entities/expiries.json", "prefix": "EXP", "label": "到期事项", "pack": "engineering",
+      "file": "entities/expiries.json",
+      "prefix": "EXP",
+      "label": "到期事项",
+      "pack": "engineering",
       "purpose": "证书、域名、许可证、依赖版本等会到期的东西，到期前提醒。",
       "fields": {
-        "title": { "label": "名称，如 example.com 证书", "required": true },
-        "kind": { "label": "类型：cert 证书 / domain 域名 / license 许可证 / dependency 依赖版本 / subscription 订阅" },
-        "service": { "label": "关联服务", "ref": "services" },
-        "vendor": { "label": "提供方", "ref": "orgs" },
-        "owner": { "label": "负责人", "ref": "people" },
-        "expire_date": { "label": "到期日", "remind": true },
-        "renew_method": { "label": "续期方式，如自动续 / 手动 / 换版本" }
-      }
+        "title": {
+          "label": "名称，如 example.com 证书",
+          "required": true,
+          "label_en": "Item Name (e.g. example.com SSL cert)"
+        },
+        "kind": {
+          "label": "类型：cert 证书 / domain 域名 / license 许可证 / dependency 依赖版本 / subscription 订阅",
+          "label_en": "Kind: cert / domain / license / dependency / subscription"
+        },
+        "service": {
+          "label": "关联服务",
+          "ref": "services",
+          "label_en": "Related Service"
+        },
+        "vendor": {
+          "label": "提供方",
+          "ref": "orgs",
+          "label_en": "Provider"
+        },
+        "owner": {
+          "label": "负责人",
+          "ref": "people",
+          "label_en": "Owner"
+        },
+        "expire_date": {
+          "label": "到期日",
+          "remind": true,
+          "label_en": "Expiry Date"
+        },
+        "renew_method": {
+          "label": "续期方式，如自动续 / 手动 / 换版本",
+          "label_en": "Renewal Method (auto / manual / upgrade)"
+        }
+      },
+      "label_en": "Expiries",
+      "purpose_en": "Certificates, domains, licenses, and dependencies with expiry reminders."
     }
-  }
+  },
+  "label_en": "Engineering"
 }

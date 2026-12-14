@@ -3,46 +3,147 @@
   "label": "产品",
   "tables": {
     "requirements": {
-      "file": "entities/requirements.json", "prefix": "REQ", "label": "需求", "pack": "product",
+      "file": "entities/requirements.json",
+      "prefix": "REQ",
+      "label": "需求",
+      "pack": "product",
       "purpose": "每个产品需求一条，管优先级、状态和排期。",
       "fields": {
-        "title": { "label": "需求名", "required": true },
-        "requester": { "label": "提出人", "ref": "people" },
-        "owner": { "label": "负责人", "ref": "people" },
-        "priority": { "label": "优先级：p0 / p1 / p2 / p3" },
-        "status": { "label": "状态：idea 想法 / evaluating 评估中 / planned 已排期 / building 开发中 / shipped 已上线 / rejected 不做" },
-        "release": { "label": "计划版本", "ref": "releases" },
-        "feedback": { "label": "来源反馈", "ref": "feedbacks" },
-        "due_date": { "label": "期望完成日", "remind": true },
-        "doc": { "label": "需求文档 md" }
-      }
+        "title": {
+          "label": "需求名",
+          "required": true,
+          "label_en": "Requirement Title"
+        },
+        "requester": {
+          "label": "提出人",
+          "ref": "people",
+          "label_en": "Requester"
+        },
+        "owner": {
+          "label": "负责人",
+          "ref": "people",
+          "label_en": "Owner"
+        },
+        "priority": {
+          "label": "优先级：p0 / p1 / p2 / p3",
+          "label_en": "Priority: p0 / p1 / p2 / p3"
+        },
+        "status": {
+          "label": "状态：idea 想法 / evaluating 评估中 / planned 已排期 / building 开发中 / shipped 已上线 / rejected 不做",
+          "label_en": "Status: idea / evaluating / planned / building / shipped / rejected"
+        },
+        "release": {
+          "label": "计划版本",
+          "ref": "releases",
+          "label_en": "Target Release"
+        },
+        "feedback": {
+          "label": "来源反馈",
+          "ref": "feedbacks",
+          "label_en": "Source Feedback"
+        },
+        "due_date": {
+          "label": "期望完成日",
+          "remind": true,
+          "label_en": "Target Date"
+        },
+        "doc": {
+          "label": "需求文档 md",
+          "label_en": "PRD (.md)"
+        }
+      },
+      "label_en": "Requirements",
+      "purpose_en": "Feature specs tracked by priority, status, and target release."
     },
     "releases": {
-      "file": "entities/releases.json", "prefix": "REL", "label": "版本发布", "pack": "product",
+      "file": "entities/releases.json",
+      "prefix": "REL",
+      "label": "版本发布",
+      "pack": "product",
       "purpose": "每个对外版本一条，管内容、日期和发布后回看。",
       "fields": {
-        "title": { "label": "版本号与名称", "required": true },
-        "owner": { "label": "负责人", "ref": "people" },
-        "status": { "label": "状态：planning 规划 / building 开发 / testing 测试 / released 已发布 / cancelled 取消" },
-        "freeze_date": { "label": "冻结日" },
-        "release_date": { "label": "计划发布日", "remind": true },
-        "highlights": { "label": "主要内容" },
-        "doc": { "label": "发布说明与复盘 md" }
-      }
+        "title": {
+          "label": "版本号与名称",
+          "required": true,
+          "label_en": "Version & Release Name"
+        },
+        "owner": {
+          "label": "负责人",
+          "ref": "people",
+          "label_en": "Release Owner"
+        },
+        "status": {
+          "label": "状态：planning 规划 / building 开发 / testing 测试 / released 已发布 / cancelled 取消",
+          "label_en": "Status: planning / building / testing / released / cancelled"
+        },
+        "freeze_date": {
+          "label": "冻结日",
+          "label_en": "Freeze Date"
+        },
+        "release_date": {
+          "label": "计划发布日",
+          "remind": true,
+          "label_en": "Planned Release Date"
+        },
+        "highlights": {
+          "label": "主要内容",
+          "label_en": "Key Highlights"
+        },
+        "doc": {
+          "label": "发布说明与复盘 md",
+          "label_en": "Release Notes & Retro (.md)"
+        }
+      },
+      "label_en": "Releases",
+      "purpose_en": "External releases tracked by freeze date, launch date, and post-launch review."
     },
     "feedbacks": {
-      "file": "entities/feedbacks.json", "prefix": "FBK", "label": "用户反馈", "pack": "product",
+      "file": "entities/feedbacks.json",
+      "prefix": "FBK",
+      "label": "用户反馈",
+      "pack": "product",
       "purpose": "用户和客户的意见、投诉、建议，攒够了再变成需求。",
       "fields": {
-        "title": { "label": "反馈概述", "required": true },
-        "from_person": { "label": "反馈人", "ref": "people" },
-        "org": { "label": "反馈人所在机构", "ref": "orgs" },
-        "source": { "label": "来源：客服 / 应用商店 / 社群 / 访谈 / 问卷 / 销售转达" },
-        "kind": { "label": "类型：bug / suggestion 建议 / complaint 投诉 / praise 好评" },
-        "status": { "label": "状态：new 新收 / triaged 已分类 / linked 已关联需求 / closed 关闭" },
-        "followup_date": { "label": "回复或回访日", "remind": true },
-        "doc": { "label": "原话与跟进记录 md" }
-      }
+        "title": {
+          "label": "反馈概述",
+          "required": true,
+          "label_en": "Feedback Summary"
+        },
+        "from_person": {
+          "label": "反馈人",
+          "ref": "people",
+          "label_en": "Submitted By"
+        },
+        "org": {
+          "label": "反馈人所在机构",
+          "ref": "orgs",
+          "label_en": "Organization"
+        },
+        "source": {
+          "label": "来源：客服 / 应用商店 / 社群 / 访谈 / 问卷 / 销售转达",
+          "label_en": "Source: support / app store / community / interview / survey / sales"
+        },
+        "kind": {
+          "label": "类型：bug / suggestion 建议 / complaint 投诉 / praise 好评",
+          "label_en": "Kind: bug / suggestion / complaint / praise"
+        },
+        "status": {
+          "label": "状态：new 新收 / triaged 已分类 / linked 已关联需求 / closed 关闭",
+          "label_en": "Status: new / triaged / linked / closed"
+        },
+        "followup_date": {
+          "label": "回复或回访日",
+          "remind": true,
+          "label_en": "Reply / Follow-up Date"
+        },
+        "doc": {
+          "label": "原话与跟进记录 md",
+          "label_en": "Verbatim & Follow-up (.md)"
+        }
+      },
+      "label_en": "User Feedback",
+      "purpose_en": "Customer feedback, bugs, and suggestions triaged before creating specs."
     }
-  }
+  },
+  "label_en": "Product"
 }

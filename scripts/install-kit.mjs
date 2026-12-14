@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 把工具装到 ~/.orca-kit，并写配置。可重复跑：工具文件覆盖为新版，config.json 只改传入的字段，ops/ 不动。
-// 用法：node scripts/install-kit.mjs --owner <称呼> --work-root <工作仓库绝对路径> [--tz Asia/Shanghai] [--workday cn|weekday] [--dry-run]
+// 用法：node scripts/install-kit.mjs --owner <称呼> --work-root <工作仓库绝对路径> [--lang zh|en] [--tz Asia/Shanghai] [--workday cn|weekday] [--dry-run]
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
@@ -15,11 +15,18 @@ const opt = (k) => {
 
 const old = existsSync(CONFIG_PATH) ? JSON.parse(readFileSync(CONFIG_PATH, 'utf8')) : {};
 const version = readFileSync(join(SRC, 'VERSION'), 'utf8').trim();
+const lang = opt('--lang') ?? old.lang ?? 'zh';
+if (!['zh', 'en'].includes(lang)) {
+  console.error('--lang must be zh or en (--lang 只能是 zh 或 en)');
+  process.exit(2);
+}
+const en = lang === 'en';
 const cfg = {
   owner: opt('--owner') ?? old.owner,
   workRoot: opt('--work-root') ?? old.workRoot,
+  lang,
   timezone: opt('--tz') ?? old.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
-  workdayMode: opt('--workday') ?? old.workdayMode ?? 'cn',
+  workdayMode: opt('--workday') ?? old.workdayMode ?? (en ? 'weekday' : 'cn'),
   kit: KIT,
   node: process.execPath,
   version,
@@ -27,18 +34,18 @@ const cfg = {
   updatedAt: new Date().toISOString(),
 };
 if (!cfg.owner || !cfg.workRoot) {
-  console.error('缺 --owner 或 --work-root');
+  console.error(en ? 'Missing --owner or --work-root' : '缺 --owner 或 --work-root');
   process.exit(2);
 }
 cfg.workRoot = cfg.workRoot.replace(/^~(?=$|[\\/])/, HOME);
 if (!isAbsolute(cfg.workRoot)) cfg.workRoot = resolve(cfg.workRoot);
 if (!['cn', 'weekday'].includes(cfg.workdayMode)) {
-  console.error('--workday 只能是 cn 或 weekday');
+  console.error(en ? '--workday must be cn or weekday' : '--workday 只能是 cn 或 weekday');
   process.exit(2);
 }
 
 if (DRY) {
-  console.log('[dry-run] 将安装到', KIT);
+  console.log(en ? '[dry-run] Would install to' : '[dry-run] 将安装到', KIT);
   console.log(JSON.stringify(cfg, null, 2));
   process.exit(0);
 }
@@ -46,7 +53,9 @@ if (DRY) {
 mkdirSync(KIT, { recursive: true });
 if (resolve(SRC) !== resolve(KIT)) {
   for (const d of ['docs', 'scripts', 'templates', 'workspace']) cpSync(join(SRC, d), join(KIT, d), { recursive: true });
-  for (const f of ['VERSION', 'CHANGELOG.md', 'AGENTS.md']) if (existsSync(join(SRC, f))) cpSync(join(SRC, f), join(KIT, f));
+  for (const f of ['VERSION', 'CHANGELOG.md', 'AGENTS.md', 'AGENTS.en.md', 'README.md', 'README.en.md']) {
+    if (existsSync(join(SRC, f))) cpSync(join(SRC, f), join(KIT, f));
+  }
 }
 writeFileSync(CONFIG_PATH, JSON.stringify(cfg, null, 2) + '\n');
 
@@ -54,14 +63,29 @@ writeFileSync(CONFIG_PATH, JSON.stringify(cfg, null, 2) + '\n');
 const ops = join(KIT, 'ops');
 if (!existsSync(ops)) {
   mkdirSync(ops, { recursive: true });
-  writeFileSync(join(ops, 'README.md'), '# 运维记录\n\n运维管家的巡检结论按月记在 YYYY-MM.md，已报问题的指纹记在 fingerprints.md。\n');
-  if (spawnSync('git', ['init', '-q'], { cwd: ops }).status !== 0) console.log('提醒：ops 目录 git init 失败，检查 git 是否已安装');
+  writeFileSync(
+    join(ops, 'README.md'),
+    en
+      ? '# Operations Log\n\nOps Guard logs monthly inspection notes to YYYY-MM.md and dedup fingerprints to fingerprints.md.\n'
+      : '# 运维记录\n\n运维管家的巡检结论按月记在 YYYY-MM.md，已报问题的指纹记在 fingerprints.md。\n'
+  );
+  if (spawnSync('git', ['init', '-q'], { cwd: ops }).status !== 0) {
+    console.log(en ? 'Note: git init failed in ops/; verify git is installed' : '提醒：ops 目录 git init 失败，检查 git 是否已安装');
+  }
 }
 
 // 工作目录不存在就按底座新建（ws.mjs init，已有文件不覆盖）
 if (!existsSync(cfg.workRoot)) {
-  const r = spawnSync(process.execPath, [join(KIT, 'scripts', 'ws.mjs'), 'init', '--root', cfg.workRoot], { stdio: 'inherit' });
-  if (r.status !== 0) console.log('提醒：工作目录初始化失败，手动跑 node scripts/ws.mjs init 看报错');
+  const r = spawnSync(process.execPath, [join(KIT, 'scripts', 'ws.mjs'), 'init', '--root', cfg.workRoot, '--lang', cfg.lang], {
+    stdio: 'inherit',
+  });
+  if (r.status !== 0) {
+    console.log(
+      en
+        ? 'Note: workspace init failed; run node scripts/ws.mjs init manually to inspect'
+        : '提醒：工作目录初始化失败，手动跑 node scripts/ws.mjs init 看报错'
+    );
+  }
 }
 
-console.log(`已安装 orca-kit ${version} 到 ${KIT}`);
+console.log(en ? `Installed orca-kit ${version} to ${KIT}` : `已安装 orca-kit ${version} 到 ${KIT}`);

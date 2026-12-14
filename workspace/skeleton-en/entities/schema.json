@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "tables": {
+    "people": {
+      "file": "entities/people.json", "prefix": "PER", "label": "People", "pack": "base",
+      "purpose": "Regular contacts: teammates, customers, partners, and vendor contacts.",
+      "fields": {
+        "name": { "label": "Name", "required": true },
+        "org": { "label": "Organization", "ref": "orgs" },
+        "title": { "label": "Title / Role" },
+        "mobile": { "label": "Phone / Mobile" },
+        "emails": { "label": "Emails (array)" },
+        "tags": { "label": "Tags (array)" },
+        "note": { "label": "Notes" }
+      }
+    },
+    "orgs": {
+      "file": "entities/orgs.json", "prefix": "ORG", "label": "Organizations", "pack": "base",
+      "purpose": "Companies, departments, schools, agencies, and partner organizations.",
+      "fields": {
+        "name": { "label": "Name", "required": true },
+        "kind": { "label": "Kind: customer / partner / vendor / media / internal / other" },
+        "website": { "label": "Website" },
+        "place": { "label": "Location", "ref": "places" },
+        "note": { "label": "Notes" }
+      }
+    },
+    "places": {
+      "file": "entities/places.json", "prefix": "PLC", "label": "Places", "pack": "base",
+      "purpose": "Offices, warehouses, venues, and frequent cities or addresses.",
+      "fields": {
+        "name": { "label": "Name", "required": true },
+        "address": { "label": "Address" },
+        "city": { "label": "City" },
+        "note": { "label": "Notes" }
+      }
+    }
+  }
+}
