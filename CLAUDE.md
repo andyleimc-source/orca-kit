@@ -6,7 +6,7 @@
 
 ## 原则
 - 主人多半不是工程师：少用术语，每步只告诉他要做什么、为什么。能自己做的全自己做，只有登录、点按钮、确认清单这几件事请他动手。
-- **可重复跑**：每一步先检查是否已完成，完成了就跳过。主人说「升级」时同样从头走一遍，只补新的，不覆盖他改过的 SOUL 和定时任务。
+- **可重复跑**：每一步先检查是否已完成，完成了就跳过。主人说「升级」时走文末「升级」一节，只补新的，不覆盖他改过的 SOUL 和定时任务。
 - 所有脚本都在本目录（解压出来的这个文件夹）里用 `node scripts/xxx.mjs` 运行，不要写成 `~/...`（Windows 不认 `~`）。脚本都只依赖 Node（18 以上）。所有 orca 写操作的脚本都支持 `--dry-run`，不确定时先预演。
 - Orca 版本会变：开工前先跑 `orca agent-context --json` 看当前命令结构，和本文写法不一致时以它为准。
 - 主人说「只预演」「dry-run」时：只做第 1 步检测，其余步骤一律加 `--dry-run` 或只打印将执行的命令，不建 Bot、不写文件。
@@ -56,10 +56,10 @@ node scripts/install-kit.mjs --owner <称呼> --work-root <绝对路径> --tz <�
 ### 4. 建两个 Bot（授权 4）
 名字必须一字不差：**工作执行官**、**运维管家**。
 1. 请主人在 Orca 里新建 Bot，名字填「工作执行官」，AI 选 `<agent>`，用途填「值班调度员，盯工作项目的进度和期限」。
-2. 建好后马上跑 `node scripts/seed-bots.mjs`。它先给工作执行官写好正式 SOUL（换掉 Orca 默认的只读限制）、初始记忆和巡检细则；这时会提示还缺运维管家，正常。
+2. 建好后马上跑 `node scripts/seed-bots.mjs`。它先给工作执行官写好正式 SOUL（换掉 Orca 默认的只读限制）、初始记忆和巡检细则（放在 Bot 文件夹的 `playbooks/`，不放 `memory/`）；这时会提示还缺运维管家，正常。
 3. 再跑：
    ```
-   node scripts/bot-duty.mjs tell 工作执行官 "请运行 orca bot create --offer --name 运维管家 --agent <agent> --purpose '本机健康巡检和两个 Bot 的定时任务体检'，发出卡片后提醒主人点创建"
+   node scripts/bot-duty.mjs tell --home 工作执行官 "请运行 orca bot create --offer --name 运维管家 --agent <agent> --purpose '本机健康巡检和两个 Bot 的定时任务体检'，发出卡片后提醒主人点创建"
    ```
    约一分钟后卡片出现在工作执行官的对话里，请主人点「创建」。两分钟内没出现，就请主人照第 1 条手动建一个「运维管家」。
 4. `orca bot list` 确认两个都在，再跑一次 `node scripts/seed-bots.mjs`，这次两个都应打勾。
@@ -70,11 +70,28 @@ node scripts/install-automations.mjs --dry-run   # 先看
 node scripts/install-automations.mjs
 node scripts/bot-duty.mjs sync 工作执行官           # 立刻对账，把第 3 步的值班说明变成任务
 ```
-升级时默认不动已有任务；主人明确要恢复成模板时才加 `--update`（它不会去掉已有任务的 precheck，模板里取消闸门时要手动 edit）。
+运维管家会多一个「守护巡逻」任务（每 10 分钟，零 token，管干活会话限时和并发，只有新急项才叫醒 AI，运行记录里大多是「跳过」，属正常）。升级时默认不动已有任务；主人明确要恢复成模板时才加 `--update`（它不会去掉已有任务的 precheck，模板里取消闸门时要手动 edit）。已装过的人升级用 `--migrate`，见下面「升级」。
 
 ### 6. 自检和交代
 - `node scripts/check.mjs` 全部打勾。约两分钟后 `node scripts/bot-duty.mjs list` 应出现「值班·」开头的任务。
 - 告诉主人三件事（不超过 6 行）：
   1. 装好了什么：两个 Bot、工作目录在哪、装了哪些职业包和实体表、几个定时任务、几个项目在值班。
   2. 以后怎么用：运维管家每周一会体检工作目录，提最多 3 条整理建议等他批。想让 Bot 盯什么，对任何 AI 说「给 xx 项目加值班说明」，或直接在工作执行官的对话里说。待批的事会出现在 Orca 的事项卡片里。
-  3. 可选项见用户目录下 `.orca-kit/docs/optional.md`（多台电脑互连、手机查看、国内网络加速、消息归位），需要时再说。
+  3. 派活和守护的规矩见用户目录下 `.orca-kit/docs/dispatch.md`（Bot 自己会读，不用主人看）。
+  4. 可选项见用户目录下 `.orca-kit/docs/optional.md`（多台电脑互连、手机查看、国内网络加速、消息归位），需要时再说。
+
+## 升级（主人已装过，说「按 AGENTS.md 升级」）
+
+原则不变：只补新的，不覆盖主人改过的 SOUL、定时任务和工作目录。按这个顺序，每步先 `--dry-run` 给主人看会改什么：
+
+1. `node scripts/install-kit.mjs`（不带参数，沿用原配置）：把新版文档、脚本、模板复制到 `~/.orca-kit/`，`config.json` 和 `ops/`、`state/` 不动。
+2. 定时任务先升级，再动 Bot 文件夹（因为旧任务指令里写着旧的手册路径，下一步会把手册搬走）：
+   ```
+   node scripts/install-automations.mjs --migrate --dry-run   # 先看
+   node scripts/install-automations.mjs --migrate
+   ```
+   它只补升级字段：缺的闸门接在原 precheck 后面、复用主对话的改成每次新开对话、指令里旧的 `memory/` 手册和提醒记录路径改到 `playbooks/`、`state/`，并新建缺的任务（如「守护巡逻」）。**不动节拍，也不动主人改过的指令。**
+3. `node scripts/seed-bots.mjs`：SOUL 里由 `<!-- orca-kit:pointers -->` 包起来的几行指针更新成新版（块外是主人的，一个字不动，旧文件备份为 `SOUL.md.bak`）；把旧的 `memory/` 下的手册、提醒记录搬到 `playbooks/`、`state/`（不覆盖已有的）；补上新手册 `action-cards.md`；`MEMORY.md` 只追加一行升级说明。
+4. `node scripts/check.mjs` 全部打勾，再跑一次 `node scripts/bot-duty.mjs sync 工作执行官` 确认对账闸门正常（没变化会提示「跳过」）。
+5. 告诉主人新增了什么（不超过 5 行）：干活会话限时和并发上限、对账和摘要不再空转、巡检建议带下一步动作卡、一次性任务统一入口，具体见 `CHANGELOG.md`。
+

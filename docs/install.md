@@ -7,11 +7,12 @@
 |---|---|
 | 工具、文档、模板 | `~/.orca-kit/`（每次安装或升级覆盖） |
 | 配置 | `~/.orca-kit/config.json`（称呼、工作仓库、时区、工作日规则） |
+| 闸门和守护的状态、日志 | `~/.orca-kit/state/`（`gates.json`、`gates.log`、`worker-guard.json`、`collab-audit.json`；升级不动） |
 | 运维管家的记录 | `~/.orca-kit/ops/`（git 管理，升级不动） |
-| Bot 的家 | `~/.orca/bots/<目录>/`，按 bot.json 的 name 认 Bot。SOUL.md、MEMORY.md、memory/ 可以改；AGENTS.md、CLAUDE.md、bot.json 是 Orca 生成的，改了会被覆盖 |
+| Bot 的家 | `~/.orca/bots/<目录>/`，按 bot.json 的 name 认 Bot。SOUL.md、MEMORY.md、memory/ 可以改；AGENTS.md、CLAUDE.md、bot.json 是 Orca 生成的，改了会被覆盖。`playbooks/`（巡检手册）、`state/`（去重基线）、`retired/`（收官项目手册）是本工具加的，Orca 不会自动读进对话，任务指令点名才读 |
 
 ## 对账
-工作执行官每天 7:50 跑一次，也可以 `bot-duty sync 工作执行官` 立刻跑。
+工作执行官每天 7:50 跑一次，也可以 `bot-duty sync 工作执行官` 立刻跑。这个任务带前置闸（`gates.mjs reconcile`）：值班说明和值班任务都没变就不叫醒 AI；`bot-duty sync` 也走这道闸，要强制跑加 `--force`。
 
 1. `node ~/.orca-kit/scripts/bot-duty.mjs scan` 列出工作仓库里所有「## 值班说明」（跳过 archive 目录），只看「归谁」是工作执行官的。已归档、已结束的项目不算。
 2. 每条节拍对应一个定时任务，名字叫「值班·<项目简称>·<节拍人话>」，比如「值班·官网改版·工作日 09:30」。指令只写一句：`按 <该文档的绝对路径> 的值班说明执行本轮。`
@@ -23,7 +24,7 @@
      [--precheck "\"<node 路径>\" \"~/.orca-kit/scripts/workday.mjs 的绝对路径\""]
    ```
    - 节拍里带「工作日」的加 precheck（node 路径和 workday.mjs 路径都从 config.json 取，写绝对路径）。
-   - 每小时一次或更密的用 `--runs-in chat`（固定一个对话，省得刷出一堆新对话）；其余用 `new`（每轮新开，上下文干净）。
+   - 一律 `--runs-in new`（每轮新开，上下文干净）。固定对话会让历史越滚越长、每次调用越贵，只有确实要接主对话上下文的才例外。
 4. 缺的建，节拍变了用 `orca automations edit <id>` 改，项目归档或删了值班说明的 `orca automations remove <id>`。
 5. **只动名字以「值班·」开头的任务**。常驻任务、临时一次性任务一律不碰。
 6. 有增删改就在对话里列一句；没有就只回 NO_REPLY。
@@ -50,6 +51,7 @@
 - 主人拒了的，指纹（建议类型 + 涉及的表或目录）记进 `ops/workspace-rejected.md`，以后不再提，除非证据翻倍。
 
 ## 事项卡片与转派
+- 建卡前先 `node ~/.orca-kit/scripts/bot-item-new.mjs --bot <自己> --title <标题>` 查同任务号有没有没关的卡，有就在原卡上推进，不新建（确实是不同动作才加 `--force`）。
 - 等主人拍板的事：`orca bot item add --title <一句话> --description <背景、选项、推荐> --done-means <怎样算完>`。涉及具体任务时标题以对应 T 编号开头（如「T12 回复待批：某人 · 来源」），方便主人按号回复。
 - 转给另一个 Bot：`orca bot item reassign <卡号> --to bot:<名字> --note <要点>`，对方会被叫醒接手。转出方回主人时给卡片链接，说「已转给 xx，进度看这张卡」。
 - 接手方干完：`orca bot item comment` 写结论和产出位置，`orca bot item done`，再 `bot-duty tell --from <自己> <转出方> "第 N 号卡已完成：<一句话>"`。
@@ -60,9 +62,15 @@ Bot 的定时任务跑在 Bot 自己的文件夹，读不到项目目录的规�
 ```
 orca orchestration worker-start --spec "<要做什么，做完回报什么>" --agent <agent> --worktree path:<项目目录>
 ```
-具体参数以 `orca orchestration worker-start --help` 为准。
+具体参数以 `orca orchestration worker-start --help` 为准。派活的规矩（一件事一个会话、指令写清目标约束验收、40 分钟或 150 次调用停下报告、改代码的开独立工作副本、两个 Bot 合计同时最多 4 个、成批的活写成脚本）见 `docs/dispatch.md`；超时的由运维管家的「守护巡逻」自动提醒和叫停。
+
+## 守护巡逻与协作体检（运维管家）
+- 「守护巡逻」每 10 分钟由闸门脚本 `scripts/patrol.mjs` 完成：干活会话超时提醒与叫停、主对话凌晨换新，只有新的急项才叫醒你。被叫醒时按指令跑 `node ~/.orca-kit/scripts/collab-audit.mjs --urgent --all` 逐项处理。
+- 每周 Bot 任务体检先跑 `node ~/.orca-kit/scripts/collab-audit.mjs`（只打印新问题）。处理办法见 `docs/dispatch.md`「守护与体检」。
+- 一次性任务一律用 `node ~/.orca-kit/scripts/bot-once.mjs` 建。
 
 ## 记忆
 - 加一行：直接写进 MEMORY.md，带日期，一行一件事实。
 - 删一行：`orca bot memory forget --bot <名字> --fact '<原文>'`（单引号包住；原文里的单引号写成 `'\''`）。手动删会被放回。
 - 不存密码、密钥，只记放在哪。
+- 分处：`MEMORY.md` 和 `memory/` 每次醒来都整段进对话，只放每轮都要用的事实；巡检手册放 Bot 文件夹 `playbooks/`；提醒记录这类去重基线放 `state/`；收官项目的手册放 `retired/`。

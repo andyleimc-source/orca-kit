@@ -12,7 +12,7 @@ A ready-to-use personal & work operating kit for Orca: two Bots (**Work Chief** 
 
 You only need to handle four things yourself: sign in to Orca, sign in to one AI CLI (skip if already signed in), confirm a setup proposal, and click Create twice in Orca.
 
-To learn the design first, see [docs/framework.en.md](docs/framework.en.md). When you receive a newer zip later, unzip it and tell your AI **`Follow AGENTS.en.md to upgrade`**—your existing data, customized Bot SOULs, and automations will not be overwritten.
+To learn the design first, see [docs/framework.en.md](docs/framework.en.md); for dispatch, guard, and collaboration rules see [docs/dispatch.en.md](docs/dispatch.en.md). When you receive a newer zip later, unzip it and tell your AI **`Follow AGENTS.en.md to upgrade`**—your existing data, customized Bot SOULs, and automations will not be overwritten.
 
 ## Origin
 

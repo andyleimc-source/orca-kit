@@ -9,7 +9,7 @@ You are helping the user (referred to below as the **Owner**) set up an Orca ope
 - **Never overwrite or break the Owner's existing directory structure or existing workflows.** If they already have folders, naming conventions, docs, or workflows, audit read-only first, keep their existing layout and names wherever possible, and propose non-destructive additions only after approval.
 - **Role packs are strictly opt-in.** Present available role packs (such as `sales`, `marketing`, `support`, `engineering`, `operations`, `product`, `finance`, `hr`, `manager`) and let the Owner choose whether to enable any pack—**never force-install any role pack**.
 - **Assume the Owner may not be an engineer:** Minimize jargon and explain each step plainly (what it does and why). Handle everything scriptable yourself; ask the Owner only for sign-ins, UI clicks, and plan approvals.
-- **Idempotent & repeatable:** Check whether each step is already complete before running it. On upgrades, add only missing pieces—never overwrite customized Bot `SOUL.md` files, existing automations, or the Owner's workspace data.
+- **Idempotent & repeatable:** Check whether each step is already complete before running it. On upgrades, follow the Upgrading section at the end and add only missing pieces—never overwrite customized Bot `SOUL.md` files, existing automations, or the Owner's workspace data.
 - **Run scripts cleanly:** Run scripts from this extracted folder as `node scripts/<name>.mjs` (never rely on `~` inside commands on Windows). Scripts require only Node.js 18+. Write-capable scripts support `--dry-run`.
 - **Check current Orca CLI syntax:** Run `orca agent-context --json` first if needed and prefer its output if Orca CLI flags evolved.
 - **Dry-run mode:** If the Owner asks for a dry run, run Step 1 checks plus `--dry-run` previews only; create no Bots and write no files.
@@ -71,10 +71,10 @@ Present the Workspace Plan (including any user-chosen packs) and Duty Schedule t
 Names must match **character for character**: **`Work Chief`** and **`Ops Guard`**.
 
 1. Ask the Owner to create a Bot in Orca named **`Work Chief`**, select `<agent>`, with purpose: `Daily duty coordinator tracking project progress, deadlines, and summaries.`
-2. Once created, run `node scripts/seed-bots.mjs`. It replaces Orca's read-only default SOUL for `Work Chief` (backing up the original to `SOUL.md.bak`), seeds `MEMORY.md`, and copies `deadline-playbook.md` (it will note `Ops Guard` is not created yet—that is expected).
+2. Once created, run `node scripts/seed-bots.mjs`. It replaces Orca's read-only default SOUL for `Work Chief` (backing up the original to `SOUL.md.bak`), seeds `MEMORY.md`, and copies the check playbooks (into the Bot folder's `playbooks/`, not `memory/`) (it will note `Ops Guard` is not created yet—that is expected).
 3. Run:
    ```
-   node scripts/bot-duty.mjs tell "Work Chief" "Please run orca bot create --offer --name 'Ops Guard' --agent <agent> --purpose 'Weekly local machine health checks, Bot audits, and read-only workspace audits', then remind the owner to click Create."
+   node scripts/bot-duty.mjs tell --home "Work Chief" "Please run orca bot create --offer --name 'Ops Guard' --agent <agent> --purpose 'Weekly local machine health checks, Bot audits, and read-only workspace audits', then remind the owner to click Create."
    ```
    About a minute later, a creation card appears in `Work Chief`'s chat for the Owner to click **Create** (if it does not appear within 2 minutes, ask the Owner to create **`Ops Guard`** manually as in Step 1).
 4. Confirm both appear in `orca bot list`, then run `node scripts/seed-bots.mjs` again so both Bots check out green.
@@ -86,7 +86,7 @@ node scripts/install-automations.mjs --dry-run   # preview first
 node scripts/install-automations.mjs
 node scripts/bot-duty.mjs sync "Work Chief"      # immediately sync ## Duty sections
 ```
-Upgrades keep existing automations untouched by default; pass `--update` only if the Owner explicitly asks to reset automations back to templates.
+Ops Guard also gets a "Guard Patrol" task (every 10 minutes, zero tokens; it enforces worker time limits and concurrency and wakes the AI only for new urgent items, so its run history is mostly "skipped", which is normal). Upgrades keep existing automations untouched by default; pass `--update` only if the Owner explicitly asks to reset automations back to templates. For an existing install use `--migrate` (see Upgrading below).
 
 ### 6. Verify & Hand Over
 
@@ -94,4 +94,21 @@ Upgrades keep existing automations untouched by default; pass `--update` only if
 - Summarize three things concisely (<= 6 lines):
   1. What was installed: Bot names (`Work Chief`, `Ops Guard`), workspace path, enabled packs/tables (if any), standing & duty automations.
   2. How to use it day-to-day: Ops Guard audits machine health, automations, and workspace structure weekly and files up to 3 approval items; to put a project on schedule, tell any AI `Add a ## Duty section to project X` or tell Work Chief directly; approvals appear as Orca items.
-  3. Optional add-ons live in `~/.orca-kit/docs/optional.en.md` (multi-computer sync, mobile Orca access, inbox/mailroom automation, private remote backup).
+  3. Dispatch and guard rules live in `~/.orca-kit/docs/dispatch.en.md` (the Bots read it themselves; the Owner does not need to).
+  4. Optional add-ons live in `~/.orca-kit/docs/optional.en.md` (multi-computer sync, mobile Orca access, inbox/mailroom automation, private remote backup).
+
+## Upgrading (the Owner already installed it and says "upgrade per AGENTS.en.md")
+
+Same principles: add only what is new; never overwrite the Owner's edited SOULs, automations, or workspace. Follow this order and show the Owner what would change with `--dry-run` first:
+
+1. `node scripts/install-kit.mjs` (no arguments, reuse the existing config): copies the new docs, scripts, and templates into `~/.orca-kit/`; `config.json`, `ops/`, and `state/` are untouched.
+2. Upgrade automations first, then the Bot folders (old task prompts name the old handbook paths, which the next step moves):
+   ```
+   node scripts/install-automations.mjs --migrate --dry-run   # preview
+   node scripts/install-automations.mjs --migrate
+   ```
+   It changes only upgrade fields: adds missing gates after the existing precheck, switches tasks that reuse the Home chat to a new chat each run, rewrites old `memory/` handbook and reminder-log paths in prompts to `playbooks/` and `state/`, and creates missing tasks (such as "Guard Patrol"). **It never touches schedules or prompts the Owner customized.**
+3. `node scripts/seed-bots.mjs`: refreshes the few pointer lines in each SOUL wrapped in `<!-- orca-kit:pointers -->` (everything outside the block belongs to the Owner and is untouched; the old file is backed up as `SOUL.md.bak`); moves old handbooks and reminder logs from `memory/` into `playbooks/` and `state/` (never overwriting existing files); adds the new `action-cards.md` playbook; appends one upgrade note to `MEMORY.md`.
+4. `node scripts/check.mjs` must be all green; then run `node scripts/bot-duty.mjs sync "Work Chief"` to confirm the gate works (when nothing changed it says it is skipping).
+5. Tell the Owner what is new (<= 5 lines): worker time limits and concurrency cap, duty sync and daily summary no longer waking the AI for nothing, next-action cards in check reports, one entry point for one-off tasks; details in `CHANGELOG.md`.
+
