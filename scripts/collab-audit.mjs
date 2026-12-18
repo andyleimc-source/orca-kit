@@ -92,7 +92,8 @@ const live = liveWorkers(cfg);
 for (const w of live) if (w.ageMin != null && w.ageMin > hardMin + 10) add('runaway', w.dispatchId, true, t(`干活会话 ${w.dispatchId}（${w.where}）已跑 ${Math.round(w.ageMin)} 分钟还活着，叫停没生效。`, `Worker ${w.dispatchId} (${w.where}) has run ${Math.round(w.ageMin)} min and is still alive; the stop did not take effect.`));
 if (live.length > maxParallel) add('parallel', 'now', true, t(`同时有 ${live.length} 个干活会话在跑，超过上限 ${maxParallel}。`, `${live.length} workers are running at once, over the cap of ${maxParallel}.`));
 
-// ---- 周项 ----
+// ---- 周项（--gate / --urgent 只要急项，跳过，省得每 10 分钟的巡逻白查）----
+if (!(flag('--gate') || flag('--urgent'))) {
 for (const it of mine.ops || []) if (EXT.test(it.title || '')) add('ops-ext', `#${it.number}`, false, t(`运维管家名下有对外沟通类的卡 #${it.number}「${it.title}」，应归工作执行官：转派，不要让运维管家去联系人。`, `Ops Guard owns an outreach-type item #${it.number} "${it.title}". It belongs to Work Chief: reassign it.`));
 const autos = listAutomations();
 for (const a of autos) {
@@ -116,6 +117,8 @@ if (existsSync(gl)) {
     return f[1] === 'gate:reconcile' && f[3] === 'go' && Date.parse(f[0].replace(' ', 'T')) > since;
   }).length;
   if (go >= 4) add('reconcile', 'rate', false, t(`值班对账 7 天放行了 ${go} 次。值班说明在频繁改，或者闸门没挡住，看 state/gates.log。`, `Duty sync passed its gate ${go} times in 7 days: either duty sections change often or the gate is not holding. See state/gates.log.`));
+}
+
 }
 
 // ---- 输出 ----

@@ -13,7 +13,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { STATE_DIR, botNames, gateLog, langOf, listAutomations, loadConfig, orca, readJson, scanDuty, writeJson, zonedParts } from './lib.mjs';
+import { STATE_DIR, botNames, gateLog, langOf, loadConfig, orca, readJson, scanDuty, writeJson, zonedParts } from './lib.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -58,7 +58,10 @@ function reconcile() {
     });
     const duty = secs.map((s) => JSON.stringify(Object.entries(s).filter(([k]) => k !== 'file').sort())).sort();
     // 2) 值班任务：名字、节拍、是否启用
-    const autos = listAutomations();
+    // 直接用 allowFail：orca 找不到或报错时，lib 默认会 process.exit(1)，那会变成「跳过」，闸门必须出错放行
+    const list = orca(['automations', 'list'], { json: true, allowFail: true });
+    if (!list) throw new Error('orca unreachable');
+    const autos = list.result?.automations || [];
     const me = autos.find((a) => a.name === `值班对账·${bot}` || a.name === `Duty Sync · ${bot}`);
     if (!me) throw new Error('找不到值班对账任务 / reconcile task not found');
     const tasks = autos

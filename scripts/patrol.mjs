@@ -7,12 +7,16 @@
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { gateLog } from './lib.mjs';
+import { gateLog, orca } from './lib.mjs';
 import { guardRound } from './workers.mjs';
 import { rolloverRound } from './home-rollover.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const dry = process.argv.includes('--dry-run');
+if (!orca(['status'], { json: true, allowFail: true })) {
+  gateLog('patrol', 'error', 'orca unreachable (not running, or not found from this environment)');
+  process.exit(1);
+}
 try {
   const g = guardRound({ dry });
   for (const l of g.actions) console.log(`${dry ? '[dry-run] ' : ''}${l}`);

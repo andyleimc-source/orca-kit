@@ -26,11 +26,11 @@ function home(bot) {
 export function rolloverRound(dry = DRY) {
   const out = [];
   const hour = zonedParts(new Date(), cfg.timezone).h;
+  if (!(hour >= 2 && hour < 6)) return [`skip: hour ${hour}, only rolls over 02:00-06:00`];
   for (const bot of Object.values(botNames(cfg))) {
     const h = home(bot);
     if (!h) { out.push(`skip: ${bot} no Home chat found`); continue; }
     const days = (Date.now() - (st[bot] || 0)) / 86400_000;
-    if (!(hour >= 2 && hour < 6)) { out.push(`skip: ${bot} hour ${hour}, only rolls over 02:00-06:00`); continue; }
     if (h.idleH < idleHours) { out.push(`skip: ${bot} idle ${h.idleH.toFixed(1)}h < ${idleHours}h`); continue; }
     if (days < minDays) { out.push(`skip: ${bot} rolled over ${days.toFixed(1)} days ago (< ${minDays})`); continue; }
     if (dry) { out.push(`would: ${bot} idle ${h.idleH.toFixed(1)}h, last rollover ${days > 3650 ? 'never' : days.toFixed(1) + 'd ago'}`); continue; }

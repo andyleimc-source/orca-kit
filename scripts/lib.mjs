@@ -66,6 +66,11 @@ export function today(tz) {
 
 function orcaBin() {
   if (process.env.ORCA_BIN) return process.env.ORCA_BIN;
+  // install-kit 记下的绝对路径：precheck 环境 PATH 很短时靠它
+  try {
+    const saved = JSON.parse(readFileSync(CONFIG_PATH, 'utf8')).orcaBin;
+    if (saved && existsSync(saved)) return saved;
+  } catch {}
   const which = spawnSync(process.platform === 'win32' ? 'where' : 'which', ['orca'], { encoding: 'utf8' });
   if (which.status === 0 && which.stdout.trim()) return which.stdout.trim().split(/\r?\n/)[0];
   const mac = '/Applications/Orca.app/Contents/Resources/bin/orca';
@@ -89,8 +94,8 @@ export function orca(args, { json = false, write = false, allowFail = false } = 
   }
   const isWin = process.platform === 'win32';
   const r = isWin
-    ? spawnSync([ORCA, ...full].map(winQuote).join(' '), { encoding: 'utf8', shell: true })
-    : spawnSync(ORCA, full, { encoding: 'utf8' });
+    ? spawnSync([ORCA, ...full].map(winQuote).join(' '), { encoding: 'utf8', shell: true, timeout: 90_000 })
+    : spawnSync(ORCA, full, { encoding: 'utf8', timeout: 90_000 });
   if (r.error || r.status !== 0) {
     if (allowFail) return null;
     console.error(`orca ${args.slice(0, 3).join(' ')} 失败：${(r.stderr || r.error?.message || '').trim()}`);

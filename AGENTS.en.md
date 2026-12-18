@@ -94,8 +94,9 @@ Ops Guard also gets a "Guard Patrol" task (every 10 minutes, zero tokens; it enf
 - Summarize three things concisely (<= 6 lines):
   1. What was installed: Bot names (`Work Chief`, `Ops Guard`), workspace path, enabled packs/tables (if any), standing & duty automations.
   2. How to use it day-to-day: Ops Guard audits machine health, automations, and workspace structure weekly and files up to 3 approval items; to put a project on schedule, tell any AI `Add a ## Duty section to project X` or tell Work Chief directly; approvals appear as Orca items.
-  3. Dispatch and guard rules live in `~/.orca-kit/docs/dispatch.en.md` (the Bots read it themselves; the Owner does not need to).
-  4. Optional add-ons live in `~/.orca-kit/docs/optional.en.md` (multi-computer sync, mobile Orca access, inbox/mailroom automation, private remote backup).
+  3. Tell the Owner one thing: a Bot's Home chat (the one they talk to directly) is replaced by a fresh one in the early morning at most every 7 days; the old chat history is gone, but memory, automations, and items stay, so do not keep important things only in chat.
+  4. Dispatch and guard rules live in `~/.orca-kit/docs/dispatch.en.md` (the Bots read it themselves; the Owner does not need to).
+  5. Optional add-ons live in `~/.orca-kit/docs/optional.en.md` (multi-computer sync, mobile Orca access, inbox/mailroom automation, private remote backup).
 
 ## Upgrading (the Owner already installed it and says "upgrade per AGENTS.en.md")
 
@@ -110,5 +111,5 @@ Same principles: add only what is new; never overwrite the Owner's edited SOULs,
    It changes only upgrade fields: adds missing gates after the existing precheck, switches tasks that reuse the Home chat to a new chat each run, rewrites old `memory/` handbook and reminder-log paths in prompts to `playbooks/` and `state/`, and creates missing tasks (such as "Guard Patrol"). **It never touches schedules or prompts the Owner customized.**
 3. `node scripts/seed-bots.mjs`: refreshes the few pointer lines in each SOUL wrapped in `<!-- orca-kit:pointers -->` (everything outside the block belongs to the Owner and is untouched; the old file is backed up as `SOUL.md.bak`); moves old handbooks and reminder logs from `memory/` into `playbooks/` and `state/` (never overwriting existing files); adds the new `action-cards.md` playbook; appends one upgrade note to `MEMORY.md`.
 4. `node scripts/check.mjs` must be all green; then run `node scripts/bot-duty.mjs sync "Work Chief"` to confirm the gate works (when nothing changed it says it is skipping).
-5. Tell the Owner what is new (<= 5 lines): worker time limits and concurrency cap, duty sync and daily summary no longer waking the AI for nothing, next-action cards in check reports, one entry point for one-off tasks; details in `CHANGELOG.md`.
+5. Tell the Owner what is new (<= 5 lines): worker time limits and concurrency cap, duty sync and daily summary no longer waking the AI for nothing, next-action cards in check reports, one entry point for one-off tasks; details in `CHANGELOG.md`. Also say: the Home chat now rolls over in the early morning at most every 7 days (chat history is gone; memory, automations, and items stay). Existing automation prompts keep the Owner's own wording; the new playbooks and next-action card rules reach the Bots through the SOUL pointer block.
 

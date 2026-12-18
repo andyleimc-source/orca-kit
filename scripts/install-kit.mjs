@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CONFIG_PATH, DRY, HOME, KIT, argv } from './lib.mjs';
+import { CONFIG_PATH, DRY, HOME, KIT, ORCA, argv } from './lib.mjs';
 
 const SRC = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const opt = (k) => {
@@ -29,6 +29,7 @@ const cfg = {
   workdayMode: opt('--workday') ?? old.workdayMode ?? (en ? 'weekday' : 'cn'),
   kit: KIT,
   node: process.execPath,
+  orcaBin: isAbsolute(ORCA) ? ORCA : old.orcaBin, // 绝对路径记下来，闸门脚本在 PATH 很短的环境里也找得到 orca
   version,
   installedAt: old.installedAt ?? new Date().toISOString(),
   updatedAt: new Date().toISOString(),

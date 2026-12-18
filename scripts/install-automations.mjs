@@ -84,7 +84,12 @@ for (const a of tpl) {
       notes.push(en ? 'prompt paths memory/ -> playbooks/, state/' : '指令里的手册路径改到 playbooks/、state/');
     }
     if (edits.length) {
-      orca(['automations', 'edit', cur.id, ...edits], { write: true });
+      const r = orca(['automations', 'edit', cur.id, ...edits], { write: true, allowFail: true });
+      if (r === null) {
+        console.log(en ? `✗ ${a.name}: edit failed (nothing changed for this task)` : `✗ ${a.name}：修改失败（这条没动）`);
+        failed++;
+        continue;
+      }
       console.log(`${DRY ? (en ? 'Would migrate' : '将升级') : en ? '✓ Migrated' : '✓ 已升级'} ${a.name}: ${notes.join('; ')}`);
       migrated++;
     } else skipped++;
