@@ -1,4 +1,4 @@
-# Deadline Check Playbook (for Work Chief, copied under memory/)
+# Deadline Check Playbook (for Work Chief, copied under playbooks/; read only when a task prompt names it)
 
 ## Scope
 - Scan active projects in {{WORK_ROOT}}; skip `archive/`, archived, and frozen folders (frozen list recorded in `MEMORY.md`).
@@ -16,9 +16,12 @@
 - Hard deadlines causing service outage, expiration, or irreversible loss: alert daily during the final 48 hours.
 
 ## Deduplication
-- After each alert run, write `memory/reminded-YYYY-MM-DD.md` listing reported items and windows, and add a line pointing to it in `MEMORY.md`.
-- On subsequent runs, read the newest reminded file and report only new items or items entering a tighter window. Keep reminded files for 14 days.
+- After each alert run, write `state/reminded-YYYY-MM-DD.md` listing reported items and windows, and add a line pointing to it in `MEMORY.md`. Keep it in state/, not memory/: everything under memory/ is loaded into every wake, state/ is not.
+- On subsequent runs, read the newest reminded file under state/ and report only new items or items entering a tighter window. Keep reminded files for 14 days.
 
 ## Report Format
 - Group by Overdue / Today / Next 7 Days / Early Warning, with date, project, item, and consequence per line.
 - If nothing needs alerting, output only `NO_REPLY`.
+
+## Next Actions
+- Beyond reminding, attach a next action to items that can be pushed forward and file an approval item per action-cards.md. Action decisions ignore reminder dedup: an item that was never reminded still gets a look at whether to push it.

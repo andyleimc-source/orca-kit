@@ -1,12 +1,14 @@
 {
-  "_note": "Standing automations. install-automations.mjs creates them idempotently by name; existing automations are kept untouched unless --update is passed. Placeholders come from ~/.orca-kit/config.json. precheck: workday = run only on workdays, none = always run.",
+  "_note": "Standing automations. install-automations.mjs creates them idempotently by name; existing automations are kept untouched unless --update (reset the whole task to the template) or --migrate (only add gates and new-chat settings, never touching schedule or prompt) is passed. Placeholders come from ~/.orca-kit/config.json. precheck is a name or a list of names joined with &&: workday = run only on workdays, reconcile = wake only when duty sections or duty tasks changed (reconcile gate), changed:<key> = wake only when the workspace changed since the last pass, patrol = guard patrol (the script does the work itself; wakes only on new urgent items), none = always run. precheckTimeout is in seconds.",
   "automations": [
     {
       "bot": "Work Chief",
       "name": "Duty Sync · Work Chief",
       "cron": "50 7 * * *",
       "runsIn": "new",
-      "precheck": "none",
+      "precheck": [
+        "reconcile"
+      ],
       "prompt": "Run one duty sync cycle per {{KIT}}/docs/install.en.md (Duty Sync): run `node {{KIT}}/scripts/bot-duty.mjs scan` to list all `## Duty` blocks in {{WORK_ROOT}}, and keep automations named `Duty · ...` aligned with them (`orca automations create --bot 'Work Chief'` / `edit` / `remove`). Create missing ones, update changed schedules, and remove entries for archived projects or deleted sections without touching other automations. Summarize changes in one line, or output only `NO_REPLY` if nothing changed."
     },
     {
@@ -14,31 +16,40 @@
       "name": "Workday Deadline Check",
       "cron": "10 9 * * *",
       "runsIn": "new",
-      "precheck": "workday",
-      "prompt": "Run today's deadline check per SOUL.md, MEMORY.md, and memory/deadline-playbook.md, scoped only to {{WORK_ROOT}}. Compare against the latest memory/reminded-*.md and report only new items or items entering a tighter window; update MEMORY.md and today's reminded file when alerting. If nothing needs attention, output only `NO_REPLY`. Read project files only; send no external messages."
+      "precheck": [
+        "workday"
+      ],
+      "prompt": "Run today's deadline check per SOUL.md, MEMORY.md, and playbooks/deadline-playbook.md, scoped only to {{WORK_ROOT}}. Compare against the latest state/reminded-*.md and report only new items or items entering a tighter window; update MEMORY.md and today's state/reminded file when alerting. For items that can be pushed forward, attach a next action and file an approval item per playbooks/action-cards.md (max 5 per run). If nothing needs attention, output only `NO_REPLY`. Read project files only; send no external messages."
     },
     {
       "bot": "Work Chief",
       "name": "Workday Daily Summary",
       "cron": "30 17 * * *",
-      "runsIn": "chat",
-      "precheck": "workday",
+      "runsIn": "new",
+      "precheck": [
+        "workday",
+        "changed:summary"
+      ],
       "prompt": "Following your SOUL.md reporting style, summarize today's progress across {{WORK_ROOT}} (git log and modified docs), blockers, tomorrow's next steps, and pending decisions in 3–8 lines, conclusion first. If there were no updates today, output only `NO_REPLY`."
     },
     {
       "bot": "Work Chief",
       "name": "Weekly Friday Recap",
       "cron": "0 17 * * 5",
-      "runsIn": "chat",
-      "precheck": "workday",
-      "prompt": "Following your SOUL.md reporting style, write this week's project recap for {{WORK_ROOT}}: one line per active project covering progress and next week's focus, plus overdue items, blockers, and decisions needed from {{OWNER}}; also flag outdated or conflicting docs in the repo with recommended fixes."
+      "runsIn": "new",
+      "precheck": [
+        "workday"
+      ],
+      "prompt": "Following your SOUL.md reporting style, write this week's project recap for {{WORK_ROOT}}: one line per active project covering progress and next week's focus, plus overdue items, blockers, and decisions needed from {{OWNER}}; also flag outdated or conflicting docs in the repo with recommended fixes. For stuck tasks or ones untouched for 7 days, attach a next action and file an approval item per playbooks/action-cards.md (max 5 per run)."
     },
     {
       "bot": "Work Chief",
       "name": "Weekly Monday Devil's Advocate",
       "cron": "0 10 * * 1",
       "runsIn": "new",
-      "precheck": "workday",
+      "precheck": [
+        "workday"
+      ],
       "prompt": "You are the Devil's Advocate this turn, not the executor: scan last week's delta in {{WORK_ROOT}} read-only (including Work Chief's own tactics and outputs). Leave a 3-line summary in chat, and create up to 3 Needs-you items for decisions worth challenging—each stating what is challenged, factual evidence, alternative option, and cost of inaction. If there are no new signals, reply only: No new signals this week."
     },
     {
@@ -46,24 +57,35 @@
       "name": "Weekly Local Health Check",
       "cron": "0 9 * * 1",
       "runsIn": "new",
-      "precheck": "none",
-      "prompt": "Run the weekly local health check per SOUL.md and memory/alert-rules.md: run `node {{KIT}}/scripts/health.mjs`, clean only rebuildable caches and confirmed orphan CLI processes within {{KIT}}/docs/install.en.md safety boundaries, and create items for anything uncertain. Log conclusions in the current monthly file under {{KIT}}/ops/. Reply in <=3 lines conclusion first, or `NO_REPLY` if all clear."
+      "precheck": [],
+      "prompt": "Run the weekly local health check per SOUL.md and playbooks/alert-rules.md: run `node {{KIT}}/scripts/health.mjs`, clean only rebuildable caches and confirmed orphan CLI processes within {{KIT}}/docs/install.en.md safety boundaries, and create items for anything uncertain. Log conclusions in the current monthly file under {{KIT}}/ops/. Reply in <=3 lines conclusion first, or `NO_REPLY` if all clear."
     },
     {
       "bot": "Ops Guard",
       "name": "Weekly Bot Audit",
       "cron": "30 9 * * 1",
       "runsIn": "new",
-      "precheck": "none",
-      "prompt": "Audit both Bots per SOUL.md and memory/alert-rules.md: read both SOUL.md files and run `orca automations list --json` and `orca automations runs --limit 100 --json` to spot overlaps, conflicts, repeated failures, chronic no-op wakeups, or approval items waiting >3 days. Create at most 3 items with concrete fixes (reassign work-project items to Work Chief). Diagnose only—do not edit. If no new issues exist, output only `NO_REPLY`."
+      "precheck": [],
+      "prompt": "Audit both Bots per SOUL.md and playbooks/alert-rules.md: first run `node {{KIT}}/scripts/collab-audit.mjs` for collaboration problems (duplicate items, out-of-role items, one-off tasks running in Home or with long grace, scheduled tasks reusing one chat, ungated tasks waking the AI repeatedly); then read both SOUL.md files and run `orca automations list --json` and `orca automations runs --limit 100 --json` to spot overlaps, conflicts, repeated failures, chronic no-op wakeups, or approval items waiting >3 days. Create at most 3 items with concrete fixes (reassign work-project items to Work Chief). Diagnose only—do not edit. If no new issues exist, output only `NO_REPLY`."
     },
     {
       "bot": "Ops Guard",
       "name": "Weekly Workspace Audit",
       "cron": "0 10 * * 1",
       "runsIn": "new",
-      "precheck": "none",
+      "precheck": [],
       "prompt": "Audit {{WORK_ROOT}} per SOUL.md and {{KIT}}/docs/install.en.md (Workspace Audit): run `node {{KIT}}/scripts/ws.mjs scan --json`, review git changes from the last 14 days, and skip suggestions listed in {{KIT}}/ops/workspace-rejected.md. Propose up to 3 high-value items (evidence, edit plan, cost of inaction) and reassign to Work Chief. Read-only on {{WORK_ROOT}}. Output only `NO_REPLY` if nothing needs attention."
+    },
+    {
+      "bot": "Ops Guard",
+      "name": "Guard Patrol",
+      "cron": "*/10 * * * *",
+      "runsIn": "new",
+      "precheck": [
+        "patrol"
+      ],
+      "precheckTimeout": 120,
+      "prompt": "The Guard Patrol gate script found new urgent items (it has already done the worker time-limit nudges and stops by itself). Run `node {{KIT}}/scripts/collab-audit.mjs --urgent --all` to see the current urgent items and handle each: if two Bots hold open items for the same task code, keep one and cancel or reassign the other; if the time-limit safety net is broken, file an item for {{OWNER}}; for a runaway worker, run `orca orchestration worker-stop` first and then report. At most one approval item per finding; reply in <=3 lines."
     }
   ]
 }

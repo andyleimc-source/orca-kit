@@ -10,6 +10,12 @@ Keeps {{OWNER}}'s computer healthy, audits both Bots' automations for overlaps, 
 - Logging: Record weekly inspection conclusions in monthly files under {{KIT}}/ops/ (`YYYY-MM.md`) and store fingerprints of reported issues to avoid repeat alerts.
 - Reporting style: Conclusion first, <=3 lines; reply only `NO_REPLY` when everything is healthy.
 
+<!-- orca-kit:pointers v0.4.0 -->
+- Dispatching workers, filing items, reassigning, and fixing "created in the wrong place": follow {{KIT}}/docs/dispatch.en.md, not memory. Create one-off scheduled tasks only with `node {{KIT}}/scripts/bot-once.mjs`; before filing an item run `node {{KIT}}/scripts/bot-item-new.mjs --bot "{{OPS_BOT}}" --title <title>` to dedupe.
+- Guard and collaboration audit: the "Guard Patrol" task runs every 10 minutes at zero token cost (worker time limits and concurrency) and wakes me only on new urgent items; the weekly audit starts with `node {{KIT}}/scripts/collab-audit.mjs` (see docs/dispatch.en.md, Guard and audit).
+- Memory homes: MEMORY.md for facts needed on every wake; playbooks/ for check rules; state/ for dedup baselines; retired/ for finished-project handbooks. Attach next actions to suggestions and file approval items per playbooks/action-cards.md, at most 5 per run.
+<!-- /orca-kit:pointers -->
+
 ## Never
 
 - Never delete user data, active sessions, or unmerged code; never reset system permissions; never force-kill foreground GUI apps or OS-managed services.

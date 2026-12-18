@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // 本机健康快照（只读）：硬盘、内存、占资源最多的进程、常见可重建缓存的大小。运维管家每周跑一次。
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { freemem, homedir, platform, totalmem, uptime } from 'node:os';
 import { join } from 'node:path';
-import { langOf, loadConfig } from './lib.mjs';
+import { STATE_DIR, langOf, loadConfig } from './lib.mjs';
 
 const en = langOf(loadConfig({ required: false })) === 'en';
 const run = (cmd, args, shell = false) => {
@@ -55,3 +55,16 @@ for (const c of caches) {
     : run('du', ['-sh', c]).split(/\s/)[0];
   console.log(`${size || '?'}\t${c}`);
 }
+
+// 守护巡逻、闸门的近况（来自 state/gates.log，零 token 脚本写的）
+const gl = join(STATE_DIR, 'gates.log');
+console.log(en ? '== Guards and gates (last 24h, from state/gates.log)' : '== 守护和闸门（近 24 小时，来自 state/gates.log）');
+if (existsSync(gl)) {
+  const since = Date.now() - 86400_000;
+  const rows = readFileSync(gl, 'utf8').split('\n').filter(Boolean).map((l) => l.split('\t')).filter((f) => Date.parse(f[0].replace(' ', 'T')) > since);
+  const count = {};
+  for (const f of rows) count[`${f[1]} ${f[3] || ''}`.trim()] = (count[`${f[1]} ${f[3] || ''}`.trim()] || 0) + 1;
+  console.log(Object.keys(count).length ? Object.entries(count).map(([k, v]) => `${v}\t${k}`).join('\n') : en ? '(no records)' : '（无记录）');
+  const errs = rows.filter((f) => f[3] === 'error' || f[3] === 'nudge-failed').length;
+  if (errs) console.log(en ? `! ${errs} guard error(s): check the last lines of ${gl}` : `! 有 ${errs} 条守护报错：看 ${gl} 末尾`);
+} else console.log(en ? '(no state/gates.log yet)' : '（还没有 state/gates.log）');
