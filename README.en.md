@@ -12,7 +12,7 @@ A ready-to-use personal & work operating kit for Orca: two Bots (**Work Chief** 
 
 You only need to handle four things yourself: sign in to Orca, sign in to one AI CLI (skip if already signed in), confirm a setup proposal, and click Create twice in Orca.
 
-To learn the design first, see [docs/framework.en.md](docs/framework.en.md); for dispatch, guard, and collaboration rules see [docs/dispatch.en.md](docs/dispatch.en.md). Starting in 0.5.0, the kit adds dual-track time discovery (`scripts/due-scan.mjs`), linked cascade rescheduling (`scripts/task-link-cascade.mjs`), and a three-bucket zero-AI reminder inbox. When you receive a newer zip later, unzip it and tell your AI **`Follow AGENTS.en.md to upgrade`**—your existing data, customized Bot SOULs, and automations will not be overwritten.
+To learn the design first, see [docs/framework.en.md](docs/framework.en.md); for dispatch, guard, and collaboration rules see [docs/dispatch.en.md](docs/dispatch.en.md). Starting in 0.5.0, the kit adds dual-track time discovery (`scripts/due-scan.mjs`), linked cascade rescheduling (`scripts/task-link-cascade.mjs`), and a three-bucket zero-AI reminder inbox; 0.6.0 adds the single-model cache strategy with optional `model`/`effort` passthrough, the 3-sentence briefing before touching core systems, dumping long (>40-line) outputs before summarizing, and the live `scripts/workers.mjs status` board. When you receive a newer zip later, unzip it and tell your AI **`Follow AGENTS.en.md to upgrade`**—your existing data, customized Bot SOULs, and automations will not be overwritten.
 
 ## Origin
 

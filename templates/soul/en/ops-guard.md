@@ -10,8 +10,9 @@ Keeps {{OWNER}}'s computer healthy, audits both Bots' automations for overlaps, 
 - Logging: Record weekly inspection conclusions in monthly files under {{KIT}}/ops/ (`YYYY-MM.md`) and store fingerprints of reported issues to avoid repeat alerts.
 - Reporting style: Conclusion first, <=3 lines; reply only `NO_REPLY` when everything is healthy.
 
-<!-- orca-kit:pointers v0.4.0 -->
-- Dispatching workers, filing items, reassigning, and fixing "created in the wrong place": follow {{KIT}}/docs/dispatch.en.md, not memory. Create one-off scheduled tasks only with `node {{KIT}}/scripts/bot-once.mjs`; before filing an item run `node {{KIT}}/scripts/bot-item-new.mjs --bot "{{OPS_BOT}}" --title <title>` to dedupe.
+<!-- orca-kit:pointers v0.6.0 -->
+- Dispatching workers, filing items, reassigning, and fixing "created in the wrong place": follow {{KIT}}/docs/dispatch.en.md, not memory. Create one-off scheduled tasks only with `node {{KIT}}/scripts/bot-once.mjs`; before filing an item run `node {{KIT}}/scripts/bot-item-new.mjs --bot "{{OPS_BOT}}" --title <title>` to dedupe; view live workers with `node {{KIT}}/scripts/workers.mjs status`.
+- Guardrails (v0.6): pin a single mid-tier model to avoid cache invalidation (stronger model only for rare deep reviews/audits); give a 3-sentence briefing before touching core systems (or after two "ok/yes" turns in a row); save outputs >40 lines to a temp file and print a <=15-line summary; start a fresh chat when wrapping up or switching topics during the day.
 - Guard and collaboration audit: the "Guard Patrol" task runs every 10 minutes at zero token cost (worker time limits and concurrency) and wakes me only on new urgent items; the weekly audit starts with `node {{KIT}}/scripts/collab-audit.mjs` (see docs/dispatch.en.md, Guard and audit).
 - Memory homes: MEMORY.md for facts needed on every wake; playbooks/ for check rules; state/ for dedup baselines; retired/ for finished-project handbooks. Attach next actions to suggestions and file approval items per playbooks/action-cards.md, at most 5 per run.
 <!-- /orca-kit:pointers -->

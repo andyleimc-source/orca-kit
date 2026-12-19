@@ -28,7 +28,8 @@ To put a project on a recurring check, tell any AI: *"Add a `## Duty` section to
 ## 4. Quiet by Default: Gates, Silence, Deduplication
 
 - **Precheck gates:** Before waking the AI, Orca runs a zero-token script; exit code `0` runs the turn, non-zero skips cleanly. Four ship with the kit: workday (China statutory holidays and makeup days supported), duty-sync (pass only when duty sections changed), changed (pass only when the workspace changed since the last pass; used by the daily summary) and send-window. For any new scheduled task, first decide how it avoids waking the AI when there is no new input.
-- **Recurring tasks always open a new chat each run**, and the Home chat is rolled over periodically: the longer a chat, the more history every call re-sends, and the slower and costlier it gets.
+- **Recurring tasks always open a new chat each run**, and the Home chat is rolled over periodically: the longer a chat, the more history every call re-sends, and the slower and costlier it gets. During the day, start a fresh chat when wrapping up a long thread or switching topics.
+- **Pin a single model to avoid cache invalidation:** avoid automatic planning/execution dual-model switching; keep Bot defaults, routine automations, and workers on one mid-tier model, and pin a stronger single model only for rare low-frequency deep review/audit tasks (via optional `model`/`effort` fields).
 - **Silence:** If nothing needs attention, the Bot replies only `NO_REPLY`, creating zero noise.
 - **Deduplication:** Alerted items are logged to `state/reminded-YYYY-MM-DD.md` and not repeated until the window tightens or status changes. Routine overdue items alert on days 1, 3, and 7; past day 7 the Bot asks whether to reschedule or close.
 
@@ -36,6 +37,8 @@ To put a project on a recurring check, tell any AI: *"Add a `## Duty` section to
 
 - Deterministic, internal, reversible steps run autonomously.
 - Sending external messages, spending money, or changing project goals must go through a Needs-you Bot item first.
+- **3-sentence briefing before touching core systems:** before stopping background services, bulk-editing automations/configs, making large deletions/refactors, or changing core architecture (and when the Owner replies only "ok/yes" two turns in a row), explain in 3 plain sentences: "(1) root cause, (2) protected areas left untouched, (3) one visible change after editing," and wait for confirmation.
+- When command output may exceed 40 lines, save it to a temp file first and print only a <=15-line summary in chat.
 - A project's `## Duty` rules may only be stricter than default; relaxing them requires explicit Owner approval and date in the section.
 
 ## 6. Cross-Bot Handoffs Go Through Items
