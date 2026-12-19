@@ -9,9 +9,10 @@ Bots do light work themselves and hand heavy work to "worker sessions". This doc
 A long session re-sends its whole history on every call, so one runaway session can burn tens of millions of tokens. Therefore:
 
 - **One job per session.** Never keep dispatching the next job into the same session.
-- **The spec states three things:** goal, constraints, acceptance criteria. Put long specs in a task card file and pass it with `--spec-file <path>`. Add one sentence: "If you pass 150 model calls or 40 minutes without finishing, stop and report progress and blockers with worker_done."
-- **Pick the model by job.** Use a stronger model for planning, duty, acceptance, and read-only research; use a cheaper model for execution that follows a checklist. Which models exist depends on the AI tool you installed; the rule is simply "do not give manual labor to the most expensive model".
-- **Home chat is only for talking to the owner, decisions, and reassignment.** If a job needs more than about ten tool calls, dispatch a worker instead of continuing in Home.
+- **The spec states three things:** goal, constraints, acceptance criteria. Put long specs in a task card file and pass it with `--spec-file <path>`. Add two sentences: "If you pass 150 model calls or 40 minutes without finishing, stop and report progress and blockers with worker_done." and "When command output may exceed 40 lines, write it to a temp file first and print only a <=15-line summary in chat."
+- **Pin a single model to avoid cache invalidation:** Avoid automatic planning/execution dual-model switching (switching models mid-run invalidates prompt caches and forces full-price input recomputation). Pin Bot defaults, routine automations, and workers to a single mid-tier model; pin a stronger single model only on rare low-frequency deep review/audit automations (via optional `model`/`effort` fields in automation templates, passed through by `install-automations.mjs` as `--model`/`--effort`).
+- **3-sentence briefing before touching core systems:** Before stopping background services, bulk-editing automations/configs, making large deletions/refactors, or changing core architecture (and whenever the Owner replies only "ok/yes" two turns in a row), state in 3 plain sentences: "(1) root cause, (2) protected areas left untouched, (3) one immediately visible change after editing," and wait for confirmation before proceeding.
+- **Home chat is only for talking to the owner, decisions, and reassignment.** If a job needs more than about ten tool calls, dispatch a worker instead of continuing in Home. During the day, start a fresh chat when wrapping up a long thread or switching topics so history does not bloat.
 - Check `orca orchestration worker-start --help` for current flags.
 
 ### Where to work (never let several writers share one folder)
@@ -38,7 +39,7 @@ Core principle: **a tiny script that costs no tokens decides whether there is an
 
 ### Guard Patrol (Ops Guard's standing task, every 10 minutes)
 `scripts/patrol.mjs` does three things itself and returns 0 (wakes Ops Guard) only for a new urgent item:
-1. `worker-guard`: nudges a worker to wrap up after 45 minutes (once), force-stops it after 90 minutes and tells the Bot that dispatched it; if more than 4 run at once it tells the Bots not to add more. Add `"guard": {"softMin":45,"hardMin":90,"maxParallel":4}` to `config.json` to adjust. Attribution is by folder: workers inside `workRoot` belong to Work Chief, the rest to Ops Guard.
+1. `worker-guard`: nudges a worker to wrap up after 45 minutes (once), force-stops it after 90 minutes and tells the Bot that dispatched it; if more than 4 run at once it tells the Bots not to add more. Add `"guard": {"softMin":45,"hardMin":90,"maxParallel":4}` to `config.json` to adjust. Attribution is by folder: workers inside `workRoot` belong to Work Chief, the rest to Ops Guard. Inspect the live worker board anytime with `node scripts/workers.mjs status` (add `--json` for scripts).
 2. `home-rollover`: between 02:00 and 06:00, if a Bot's Home chat has been idle for 3+ hours and was last rolled over 7+ days ago, start a new Home chat (SOUL, memory, and items are untouched; the last few turns are saved to `state/prev-home-tail.md` in the Bot folder). `node scripts/home-rollover.mjs status` shows the current state.
 3. `collab-audit --gate`: wakes Ops Guard only for new urgent findings, and not again for the same finding within 24 hours.
 

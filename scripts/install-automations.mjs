@@ -10,6 +10,35 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DRY, KIT, argv, fill, langOf, listAutomations, listBots, loadConfig, nodeCmd, orca } from './lib.mjs';
 
+// 仅在直接作为 CLI 运行时才读取 config.json 并执行，方便单测直接 import buildScheduleArgs。
+export function buildScheduleArgs(a, prompt, { timezone, pre } = {}) {
+  const c = ['--trigger', a.cron, '--prompt', prompt, '--runs-in', a.runsIn];
+  if (timezone) c.push('--timezone', timezone);
+  if (pre) c.push('--precheck', pre);
+  if (a.precheckTimeout) c.push('--precheck-timeout', String(a.precheckTimeout));
+  if (a.model) c.push('--model', String(a.model));
+  if (a.effort) c.push('--effort', String(a.effort));
+  return c;
+}
+
+// 闸门名字 -> { 命令, 在已有 precheck 里认这个标记 }
+function gateOf(spec, a, cfg) {
+  if (spec === 'workday') return { cmd: nodeCmd(cfg, 'workday.mjs'), mark: 'workday.mjs' };
+  if (spec === 'reconcile') return { cmd: nodeCmd(cfg, 'gates.mjs', 'reconcile', `"${a.bot}"`), mark: 'gates.mjs" reconcile' };
+  if (spec === 'patrol') return { cmd: nodeCmd(cfg, 'patrol.mjs'), mark: 'patrol.mjs' };
+  if (spec.startsWith('changed:')) return { cmd: nodeCmd(cfg, 'gates.mjs', 'changed', '--key', spec.slice(8)), mark: `--key ${spec.slice(8)}` };
+  throw new Error(`unknown precheck ${spec}`);
+}
+const gatesOf = (a, cfg) => (Array.isArray(a.precheck) ? a.precheck : a.precheck && a.precheck !== 'none' ? [a.precheck] : []).map((s) => gateOf(s, a, cfg));
+
+// 旧版把手册放 memory/（每次醒来都被整段塞进对话），新版放 playbooks/，提醒记录放 state/
+const rewritePaths = (p) => p.replace(/memory\/deadline-playbook\.md/g, 'playbooks/deadline-playbook.md').replace(/memory\/alert-rules\.md/g, 'playbooks/alert-rules.md').replace(/memory\/reminded-/g, 'state/reminded-');
+
+function isDirectRun() {
+  return Boolean(process.argv[1]) && import.meta.url.endsWith(process.argv[1].split(/[\\/]/).pop());
+}
+
+if (isDirectRun()) {
 const cfg = loadConfig();
 const en = langOf(cfg) === 'en';
 const update = argv.includes('--update');
@@ -23,19 +52,6 @@ const existing = new Map(listAutomations().map((a) => [a.name, a]));
 const bots = new Set(listBots().map((b) => b.name));
 const botOf = (a) => a.bot;
 
-// 闸门名字 -> { 命令, 在已有 precheck 里认这个标记 }
-function gateOf(spec, a) {
-  if (spec === 'workday') return { cmd: nodeCmd(cfg, 'workday.mjs'), mark: 'workday.mjs' };
-  if (spec === 'reconcile') return { cmd: nodeCmd(cfg, 'gates.mjs', 'reconcile', `"${a.bot}"`), mark: 'gates.mjs" reconcile' };
-  if (spec === 'patrol') return { cmd: nodeCmd(cfg, 'patrol.mjs'), mark: 'patrol.mjs' };
-  if (spec.startsWith('changed:')) return { cmd: nodeCmd(cfg, 'gates.mjs', 'changed', '--key', spec.slice(8)), mark: `--key ${spec.slice(8)}` };
-  throw new Error(`unknown precheck ${spec}`);
-}
-const gatesOf = (a) => (Array.isArray(a.precheck) ? a.precheck : a.precheck && a.precheck !== 'none' ? [a.precheck] : []).map((s) => gateOf(s, a));
-
-// 旧版把手册放 memory/（每次醒来都被整段塞进对话），新版放 playbooks/，提醒记录放 state/
-const rewritePaths = (p) => p.replace(/memory\/deadline-playbook\.md/g, 'playbooks/deadline-playbook.md').replace(/memory\/alert-rules\.md/g, 'playbooks/alert-rules.md').replace(/memory\/reminded-/g, 'state/reminded-');
-
 let created = 0, updated = 0, migrated = 0, skipped = 0, failed = 0;
 for (const a of tpl) {
   if (only && a.bot !== only) continue;
@@ -44,24 +60,18 @@ for (const a of tpl) {
     failed++;
     continue;
   }
-  const gates = gatesOf(a);
+  const gates = gatesOf(a, cfg);
   const pre = gates.map((g) => g.cmd).join(' && ');
-  const common = (prompt) => {
-    const c = ['--trigger', a.cron, '--prompt', prompt, '--runs-in', a.runsIn];
-    if (cfg.timezone) c.push('--timezone', cfg.timezone);
-    if (pre) c.push('--precheck', pre);
-    if (a.precheckTimeout) c.push('--precheck-timeout', String(a.precheckTimeout));
-    return c;
-  };
   const prompt = fill(a.prompt, cfg);
+  const common = buildScheduleArgs(a, prompt, { timezone: cfg.timezone, pre });
 
   const cur = existing.get(a.name);
   if (!cur) {
-    orca(['automations', 'create', '--name', a.name, '--bot', a.bot, '--results-to', 'chat', ...common(prompt)], { write: true });
+    orca(['automations', 'create', '--name', a.name, '--bot', a.bot, '--results-to', 'chat', ...common], { write: true });
     console.log(`${DRY ? (en ? 'Would create' : '将新建') : en ? '✓ Created' : '✓ 新建'} ${a.name}`);
     created++;
   } else if (update) {
-    orca(['automations', 'edit', cur.id, ...common(prompt)], { write: true });
+    orca(['automations', 'edit', cur.id, ...common], { write: true });
     console.log(`${DRY ? (en ? 'Would update' : '将更新') : en ? '✓ Updated' : '✓ 按模板更新'} ${a.name}`);
     updated++;
   } else if (migrate) {
@@ -103,3 +113,4 @@ console.log(
     : `新建 ${created}，更新 ${updated}，升级 ${migrated}，已存在保留 ${skipped}${failed ? `，失败 ${failed}` : ''}`
 );
 process.exit(failed ? 1 : 0);
+}

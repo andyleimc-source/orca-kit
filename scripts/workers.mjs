@@ -110,3 +110,70 @@ export function guardRound({ dry = false } = {}) {
   if (!dry) writeJson(file, st);
   return { live: live.length, perBot: Object.fromEntries(Object.entries(perBot).map(([b, i]) => [b, i.length])), actions: lines };
 }
+
+// 纯函数：格式化在途干活会话实时看板，便于单测和 CLI 复用。
+// status: 'ok' | 'warn' (>= softMin) | 'stop' (>= hardMin) | 'unknown' (ageMin == null)
+export function formatWorkerStatus(workers = [], limits = guardLimits(), { en = false, json = false } = {}) {
+  const { softMin = 45, hardMin = 90, maxParallel = 4 } = limits || {};
+  const rows = workers.map((w) => {
+    const ageMin = w.ageMin == null || Number.isNaN(w.ageMin) ? null : Math.round(w.ageMin);
+    let status = 'ok';
+    if (ageMin == null) status = 'unknown';
+    else if (ageMin >= hardMin) status = 'stop';
+    else if (ageMin >= softMin) status = 'warn';
+    const dir = w.where || String(w.workspace || '').split('::').pop() || '-';
+    return {
+      dispatchId: w.dispatchId || '',
+      bot: w.bot || '-',
+      where: dir,
+      ageMin,
+      status,
+      error: w.error || null,
+    };
+  });
+  const payload = {
+    count: rows.length,
+    maxParallel,
+    softMin,
+    hardMin,
+    workers: rows,
+  };
+  if (json) return JSON.stringify(payload, null, 2);
+
+  if (!rows.length) {
+    return en
+      ? `Active workers: 0 / ${maxParallel} (none running)`
+      : `当前在途干活会话：0 / ${maxParallel}（无）`;
+  }
+
+  const labelOf = (s) => {
+    if (s === 'stop') return en ? 'stop (over hard limit)' : 'stop（超限）';
+    if (s === 'warn') return en ? 'warn (suspected stall)' : 'warn（疑似卡住）';
+    if (s === 'unknown') return en ? 'unknown' : '未知';
+    return en ? 'ok' : '正常';
+  };
+  const header = en
+    ? `Active workers: ${rows.length} / ${maxParallel} (warn >= ${softMin}m, stop >= ${hardMin}m)`
+    : `当前在途干活会话：${rows.length} / ${maxParallel}（>= ${softMin} 分钟疑似卡住，>= ${hardMin} 分钟超限）`;
+  const body = rows.map((r) => {
+    const ageText = r.ageMin == null ? '?' : `${r.ageMin}m`;
+    const idText = r.dispatchId ? ` [${r.dispatchId}]` : '';
+    return `- ${r.bot} | ${r.where} | ${ageText} | ${labelOf(r.status)}${idText}`;
+  });
+  return [header, ...body].join('\n');
+}
+
+if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split(/[\\/]/).pop())) {
+  const args = process.argv.slice(2);
+  const cmd = args.find((a) => !a.startsWith('--')) || 'status';
+  const json = args.includes('--json');
+  if (cmd === 'status') {
+    const cfg = loadConfig({ required: false }) || {};
+    const en = cfg.lang === 'en';
+    const live = liveWorkers(cfg);
+    console.log(formatWorkerStatus(live, guardLimits(cfg), { en, json }));
+  } else {
+    console.log('workers status [--json]');
+    process.exit(2);
+  }
+}

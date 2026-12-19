@@ -1,5 +1,5 @@
 {
-  "_说明": "常驻定时任务定义。install-automations.mjs 按 name 幂等创建；已存在的同名任务默认不动（--update 按模板整条改回，--migrate 只补闸门和新对话这类升级字段，不动节拍和指令）。占位符由 ~/.orca-kit/config.json 填充。precheck 可以是一个名字或名字列表，按顺序用 && 连起来：workday = 工作日才跑，reconcile = 值班说明和值班任务变了才叫醒（对账闸），changed:<键> = 工作目录自上次放行后有新改动才叫醒，patrol = 守护巡逻（脚本自己做事，只有新急项才叫醒），none = 每次都跑。precheckTimeout 单位秒。",
+  "_说明": "常驻定时任务定义。install-automations.mjs 按 name 幂等创建；已存在的同名任务默认不动（--update 按模板整条改回，--migrate 只补闸门和新对话这类升级字段，不动节拍和指令）。占位符由 ~/.orca-kit/config.json 填充。可选字段 model 和 effort 存在时会分别透传为 --model / --effort（不填则沿用 Bot 默认，推荐锁定单模型中档避免跨模型切缓存失效，仅少数低频深度复盘/审计任务按需显式指定单模型强档；此处不写死具体厂商模型 ID 以保持跨工具通用）。precheck 可以是一个名字或名字列表，按顺序用 && 连起来：workday = 工作日才跑，reconcile = 值班说明和值班任务变了才叫醒（对账闸），changed:<键> = 工作目录自上次放行后有新改动才叫醒，patrol = 守护巡逻（脚本自己做事，只有新急项才叫醒），none = 每次都跑。precheckTimeout 单位秒。",
   "automations": [
     {
       "bot": "工作执行官",

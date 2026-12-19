@@ -56,6 +56,11 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split(/[\\/]/).p
       const last = st[bot] ? `${((Date.now() - st[bot]) / 86400_000).toFixed(1)}d ago` : en ? 'never' : '从未';
       console.log(`${bot}: ` + (h ? (en ? `Home idle ${h.idleH.toFixed(1)}h, last rollover ${last}` : `主对话静置 ${h.idleH.toFixed(1)} 小时，上次换新 ${last}`) : en ? 'no Home chat' : '找不到主对话'));
     }
+    console.log(
+      en
+        ? 'Tip: during the day, start a fresh chat when wrapping up a long thread or switching topics so history does not bloat and get re-sent on every turn.'
+        : '提示：白天长对话收尾或换话题时，按需新开对话，避免历史滚胖后每轮反复重算。'
+    );
   } else if (cmd === 'run') {
     for (const l of rolloverRound()) console.log(DRY ? `[dry-run] ${l}` : l);
   } else {
