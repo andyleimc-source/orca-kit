@@ -1,5 +1,17 @@
 # 更新记录 / Changelog
 
+## 0.5.0
+- 双轨时间与统一发现闸：新增 `scripts/due-scan.mjs`（零依赖 Node ESM），严格区分稀缺硬截止 `due` 与日常行动/检查日 `next_at`（支持 `recur`、`snooze_count`、隐式 `last_real_touch + 14d` 兜底检查日、`--lint` 校验、跳过 `[记账]`/`[bookkeeping]` 提交、暂停项目硬 `due` 豁免、`snooze_count >= 3` 自动升级），实时聚合 P↔T 统计与里程碑冲突，支持 `--gate` / `--shadow` 及 `--write-state` 原子输出 `due-scan-<scope>.json`、`project-reviews.json`、`reminders-inbox.json`（schema_version 1）。
+- 关联发现与安全联动改期：新增 `scripts/task-link-cascade.mjs`（`graph` / `plan` / `apply`），通过显式 `relates`/`depends_on` 与正文引用构建活跃 `P`/`T` 关系图（限深 2 层 BFS 防环），自动拆分 `auto_updates`、`hard_due_conflicts`（绝不覆盖正式硬 `due`）与 `manual_review`，支持 `--dry-run`、`--include-text-refs` 与带 `[bookkeeping]`/`[记账]` 前缀的 `--commit`。
+- 建卡查重分桶升级：`scripts/bot-item-new.mjs` 与 `scripts/lib.mjs` 支持 2/3/4 位 T 号（`T12`/`T104`/`T1001`）；`[提醒]`/`[Reminder]` 前缀独立分桶防与拍板卡互锁；仅同 Bot 同桶退出 3，跨 Bot 同 T 号仅打印提示不误拦。
+- 体检与单测：`scripts/check.mjs` 纳入 `due-scan.mjs`、`task-link-cascade.mjs` 检查；`scripts/health.mjs` 优雅展示 `due-scan` 状态；新增零依赖单测 `tests/v05-time-tier.test.mjs`。
+- 规则、模板与文档双语升级：`workspace/RULES(.en).md`、`workspace/skeleton(-en)/`、`ws.mjs`、`templates/duty-section(.en).md`（`### 已授权自动做` 单源白名单）、`templates/playbooks/`（三分类、4 项硬指标与前 30 天只报不改观察期）、`docs/framework(.en).md`、`docs/dispatch(.en).md`、`docs/pitfalls(.en).md`（新增 7 条 v0.5 防线）、`README(.en).md` 与 `AGENTS(.en).md`。
+- Dual-track timing & discovery gate: new zero-dependency `scripts/due-scan.mjs` separating scarce hard `due` from everyday `next_at` (`recur`, `snooze_count`, implicit `last_real_touch + 14d` fallback, `--lint`, skipping `[bookkeeping]`/`[记账]` commits, paused-project hard-`due` exemption, `snooze_count >= 3` escalation), live P↔T aggregation and milestone conflict detection, `--gate`/`--shadow`, and atomic `--write-state` outputs (`due-scan-<scope>.json`, `project-reviews.json`, `reminders-inbox.json`, schema_version 1).
+- Linked discovery & safe cascade rescheduling: new `scripts/task-link-cascade.mjs` (`graph`/`plan`/`apply`) combining explicit `relates`/`depends_on` and body references via cycle-guarded 2-hop BFS, splitting `auto_updates`, `hard_due_conflicts` (never overwriting formal hard `due`), and `manual_review`, with `--dry-run`, `--include-text-refs`, and `[bookkeeping]`/`[记账]` `--commit`.
+- Item deduplication buckets: `scripts/bot-item-new.mjs` and `scripts/lib.mjs` now support 2/3/4-digit T codes, separate `[Reminder]`/`[提醒]` from decision cards to prevent interlocks, block only same-Bot same-bucket matches (exit 3), and only warn on cross-Bot matches.
+- Checks & tests: `scripts/check.mjs` validates `due-scan.mjs` and `task-link-cascade.mjs`; `scripts/health.mjs` gracefully displays `due-scan` status; added zero-dependency `tests/v05-time-tier.test.mjs`.
+- Bilingual rules, templates & docs: updated `workspace/RULES(.en).md`, `workspace/skeleton(-en)/`, `ws.mjs`, `templates/duty-section(.en).md` (single-source pre-approved actions), `templates/playbooks/` (three-bucket triage, 4 hard metrics, 30-day observe-only window), `docs/framework(.en).md`, `docs/dispatch(.en).md`, `docs/pitfalls(.en).md` (7 new v0.5 pitfalls), `README(.en).md`, and `AGENTS(.en).md`.
+
 ## 0.4.0
 - 守护零 token：新增 `gates.mjs`（对账闸：值班说明和值班任务没变就不叫醒 AI；有新改动才放行闸：执行摘要当天没动静就不跑；发送窗口闸）。新增运维管家的常驻任务「守护巡逻」（每 10 分钟，闸门脚本 `patrol.mjs` 自己做事，只有新急项才叫醒 AI）：`worker-guard.mjs` 干活会话 45 分钟提醒收尾、90 分钟强制叫停、两个 Bot 合计并发上限 4；`home-rollover.mjs` 凌晨给太久没换的主对话换新。
 - 协作体检：`collab-audit.mjs`（零 token）查撞卡、越界卡、一次性任务跑进主对话或宽限过长、定时任务复用同一个对话、没闸门反复叫醒 AI、对账放行过频，并进每周 Bot 任务体检；急项由守护巡逻带上。

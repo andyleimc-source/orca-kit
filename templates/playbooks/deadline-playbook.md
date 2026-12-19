@@ -1,10 +1,16 @@
 # 期限巡检细则（工作执行官用，复制到 Bot 的 playbooks/ 下，任务指令点名才读）
 
 ## 扫描范围
-- {{WORK_ROOT}} 里的活跃项目，跳过 archive/、已归档、已冻结的目录（冻结清单记在 MEMORY.md）。
-- 看 plan.md、progress.md、handoff.md、README、待办清单里带日期的事项，以及 `due:`、`截止`、`deadline` 等字样。
+- 优先跑 `node {{KIT}}/scripts/due-scan.mjs --root {{WORK_ROOT}} --lint --write-state`（只读扫描并原子写入 `state/due-scan-*.json`、`state/project-reviews.json`、`state/reminders-inbox.json`）。
+- 跳过 `archive/`、已归档、已冻结的目录（冻结清单记在 MEMORY.md）；项目为 `paused` 时静音子任务普通 `next_at`，但带正式硬 `due` 的子任务强制放行（`hard_due_exempt`）。
+- 严格区分双轨时间：`due` 是稀缺硬截止，`next_at` 是行动/检查日；未填显式时间的活卡由脚本按最近真实推进（跳过 `[记账]`/`[bookkeeping]` 提交）+ 14 天算隐式兜底检查日。
 - 实体表：`entities/schema.json` 里标了 `remind` 的日期字段（如下次跟进、回款、续约、证书到期），逐条看对应数据文件。
 - {{OWNER}} 口头交代过的期限，也记进 MEMORY.md 一起看。
+
+## 三分类处置（v0.5）
+- **(a) 自主推进**：仅限于项目 `### 已授权自动做` 白名单内或 3 条零副作用动作（只读验真、更新记账/排期元数据、补齐关联引用）；执行出错 1 次立即标 `[已降级]`。
+- **(b) 人工拍板**：硬 `due` 逾期或当日到期、`snooze_count >= 3` 自动升级、`needs_human`、子任务硬 `due > milestone_due` 冲突、项目大受限（7 天无真推进且非已排期活跃 T ≥60% 受阻/逾期/暂停）、以及所有对外/花钱/放权动作，建拍板卡等 {{OWNER}} 定夺。
+- **(c) 零 AI 提醒收件箱**：临近 `due`、`next_at` 到期或隐式 14 天兜底检查日，写入 `state/reminders-inbox.json`，零 token 消费，不反复叫醒 AI。
 
 ## 只报有后果的日期
 - 只筛错过会有实际后果的明确日期，排除历史日志日期、创建日期、已完成项和没有期限的普通待办。

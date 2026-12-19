@@ -45,8 +45,8 @@ for (const a of tpl) {
   ok(names.has(a.name), en ? `Automation "${a.name}"` : `定时任务「${a.name}」`, en ? 'Run install-automations.mjs' : '跑 install-automations.mjs');
 }
 
-// 0.4.0 起的脚本都在、语法能过
-const SCRIPTS = ['gates', 'workers', 'worker-guard', 'collab-audit', 'home-rollover', 'patrol', 'bot-once', 'bot-item-new'];
+// 0.4.0/0.5.0 起的脚本都在、语法能过
+const SCRIPTS = ['gates', 'workers', 'worker-guard', 'collab-audit', 'home-rollover', 'patrol', 'bot-once', 'bot-item-new', 'due-scan', 'task-link-cascade'];
 for (const sc of SCRIPTS) {
   const f = join(KIT, 'scripts', `${sc}.mjs`);
   const r = existsSync(f) ? spawnSync(process.execPath, ['--check', f], { encoding: 'utf8' }) : { status: 1 };

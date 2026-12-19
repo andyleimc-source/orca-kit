@@ -10,7 +10,7 @@
 
 整个过程你只需要做几件事：登录 Orca、登录 AI 工具（已登录就跳过）、确认一张值班清单、在 Orca 里点两次「创建」。
 
-想先了解这套办法，看 [docs/framework.md](docs/framework.md)；派活、守护和协作规矩看 [docs/dispatch.md](docs/dispatch.md)。以后收到新版 zip，解压后对 AI 说「按 AGENTS.md 升级」即可，不会覆盖你改过的东西。
+想先了解这套办法，看 [docs/framework.md](docs/framework.md)；派活、守护和协作规矩看 [docs/dispatch.md](docs/dispatch.md)。0.5.0 起新增双轨时间发现（`scripts/due-scan.mjs`）、关联联动改期（`scripts/task-link-cascade.mjs`）与三分类零 AI 提醒收件箱。以后收到新版 zip，解压后对 AI 说「按 AGENTS.md 升级」即可，不会覆盖你改过的东西。
 
 ## 来历
 

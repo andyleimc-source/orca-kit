@@ -263,4 +263,4 @@ export function toIsoInZone(input, tz) {
   return `${m[1]}-${m[2]}-${m[3]}T${pad(h)}:${pad(mi)}:${pad(s)}${sign}${pad(Math.floor(Math.abs(off) / 60))}:${pad(Math.abs(off) % 60)}`;
 }
 
-export const T_CODE = /\bT\d{2,}\b/g;
+export const T_CODE = /(?<![A-Za-z0-9])T\d{2,4}(?!\d)/g;

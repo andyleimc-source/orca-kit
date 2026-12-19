@@ -11,6 +11,9 @@ Run all workspace commands via `node {{KIT}}/scripts/ws.mjs <command>` (run with
 - **Never create projects automatically**—ask the Owner first. Tasks may be created directly when clearly scoped (or when incoming external mail/messages requiring action arrive without an existing task); state where you filed them immediately.
 - Archive completed tasks with `ws.mjs finish-task <task-dir>` (moves to matching `archive/` path); ask Owner before closing an entire project.
 - Keep YAML frontmatter `status` accurate in each project and task `progress.md`—audits and deadline checks rely on it.
+- **Dual-track timing (v0.5):** Strictly separate scarce hard deadlines (`due`—real external penalty, outage, or irreversible loss) from everyday action/check dates (`next_at`, plus `recur` and `snooze_count`). **AI owns scheduling end to end**—do not ask the Owner to hand-fill dates. Active cards without explicit dates receive an implicit `last_real_touch + 14d` fallback check from `due-scan.mjs`. **Do not put inline trailing comments in YAML frontmatter.**
+- **Linked discovery & cascade rescheduling:** Record related `P`/`T` codes in `relates` / `depends_on`; before shifting dates, run `task-link-cascade.mjs plan`. Pure metadata/date-shift commits must start with `[bookkeeping]` (or `[记账]`) so `due-scan.mjs` skips them when computing real progress age. Hard `due` conflicts are never auto-overwritten and always escalate to the Owner.
+- **Project milestones & P↔T aggregation:** Projects support `milestone_due` and `review_cadence`; child counts, blocked ratios, and conflicts are computed live by `due-scan.mjs` with zero bookkeeping noise on project cards. When a project is `paused` or `archived`, ordinary `next_at` reminders are muted, while child tasks with a valid formal hard `due` remain exempt.
 - Keep unfiled drafts in `inbox/` and clean regularly. Put long-term SOPs and reference guides in `assets/docs/`.
 
 ## Entity Tables (People, Orgs, Places, ...)

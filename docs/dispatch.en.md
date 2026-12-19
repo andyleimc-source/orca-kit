@@ -78,7 +78,7 @@ It always runs in a new chat; grace is 60 minutes, or 15 with `--urgent` (time-c
 
 ## 4. Items: dedupe, reassign, and fixing "created in the wrong place"
 
-- **Dedupe before filing:** `node scripts/bot-item-new.mjs --bot <self> --title <title>`. If an open item with the same task code exists it exits 3: progress or reassign the existing item instead. Use `--force` only for a genuinely different action (for example two different contacts under one task).
+- **Dedupe before filing:** `node scripts/bot-item-new.mjs --bot <self> --title <title>`. Supports 2/3/4-digit T codes (`T12` / `T104` / `T1001`); `[Reminder]` / `[提醒]` titles live in a separate bucket and never block decision cards. Only a same-Bot same-bucket match exits 3 (`--force` only for a genuinely different action); cross-Bot matches only print a warning so separate workspaces never interlock.
 - **Reassign:** if the job belongs to the other Bot, do not do it yourself: `orca bot item reassign <id> --to bot:<name> --note <summary>`. The sender tells the owner "handed to X, follow the item" with the item link, not a link to the other Bot's chat. The receiver writes the result, runs `orca bot item done`, then `node scripts/bot-duty.mjs tell --from <self> <sender> "Item N done: <one line>"`. If the owner must decide, the receiver files the approval item; do not hand it back. Split of duties: machine and Orca-task problems belong to Ops Guard; who to contact, what to say, and project progress belong to Work Chief.
 - **Fixing the wrong place:**
   - Wrong Bot: **do not start work**; file an item and `reassign` it to the right Bot (or the owner), and reply that it was handed over.

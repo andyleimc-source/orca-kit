@@ -213,8 +213,8 @@ function newTask(slug, proj) {
   writeFileSync(
     join(d, 'progress.md'),
     en
-      ? `---\ntype: task\ncode: ${code}\nslug: ${DATE}-${slug}\nproject: ${p}\nstatus: in-progress\ncreated: ${DATE}\n---\n\n# ${code} ${slug}\n\n## Background\n\n## Progress\n\n## Deliverables\n`
-      : `---\ntype: task\ncode: ${code}\nslug: ${DATE}-${slug}\nproject: ${p}\nstatus: in-progress\ncreated: ${DATE}\n---\n\n# ${code} ${slug}\n\n## 背景\n\n## 进展\n\n## 交付\n`
+      ? `---\ntype: task\ncode: ${code}\nslug: ${DATE}-${slug}\nproject: ${p}\nstatus: in-progress\ncreated: ${DATE}\nnext_at:\nrecur:\nrelates:\n---\n\n# ${code} ${slug}\n\n## Background\n\n## Progress\n\n## Deliverables\n`
+      : `---\ntype: task\ncode: ${code}\nslug: ${DATE}-${slug}\nproject: ${p}\nstatus: in-progress\ncreated: ${DATE}\nnext_at:\nrecur:\nrelates:\n---\n\n# ${code} ${slug}\n\n## 背景\n\n## 进展\n\n## 交付\n`
   );
   register(code, `projects/${p}/tasks/${name}`);
   console.log(en ? `Created ${code} under ${p}: projects/${p}/tasks/${name}` : `已建 ${code}，挂在 ${p}：projects/${p}/tasks/${name}`);

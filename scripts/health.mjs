@@ -68,3 +68,30 @@ if (existsSync(gl)) {
   const errs = rows.filter((f) => f[3] === 'error' || f[3] === 'nudge-failed').length;
   if (errs) console.log(en ? `! ${errs} guard error(s): check the last lines of ${gl}` : `! 有 ${errs} 条守护报错：看 ${gl} 末尾`);
 } else console.log(en ? '(no state/gates.log yet)' : '（还没有 state/gates.log）');
+
+// due-scan 状态（0.5.0+，若还没跑过则优雅提示）
+const inboxPath = join(STATE_DIR, 'reminders-inbox.json');
+const reviewsPath = join(STATE_DIR, 'project-reviews.json');
+console.log(en ? '== Dual-track due-scan status' : '== 双轨时间发现（due-scan）状态');
+if (existsSync(inboxPath) || existsSync(reviewsPath)) {
+  if (existsSync(inboxPath)) {
+    try {
+      const inbox = JSON.parse(readFileSync(inboxPath, 'utf8'));
+      const count = Array.isArray(inbox.items) ? inbox.items.length : 0;
+      console.log(en ? `reminders-inbox.json: ${count} item(s) (date: ${inbox.today || 'unknown'})` : `reminders-inbox.json：${count} 条（日期：${inbox.today || '未知'}）`);
+    } catch {
+      console.log(en ? 'reminders-inbox.json: unreadable' : 'reminders-inbox.json：解析失败');
+    }
+  }
+  if (existsSync(reviewsPath)) {
+    try {
+      const rv = JSON.parse(readFileSync(reviewsPath, 'utf8'));
+      const count = Array.isArray(rv.reviews) ? rv.reviews.length : 0;
+      console.log(en ? `project-reviews.json: ${count} project review(s) (date: ${rv.today || 'unknown'})` : `project-reviews.json：${count} 项项目复盘（日期：${rv.today || '未知'}）`);
+    } catch {
+      console.log(en ? 'project-reviews.json: unreadable' : 'project-reviews.json：解析失败');
+    }
+  }
+} else {
+  console.log(en ? '(no due-scan state files yet; run scripts/due-scan.mjs --write-state when ready)' : '（还没有 due-scan 状态文件，启用后跑 scripts/due-scan.mjs --write-state）');
+}
