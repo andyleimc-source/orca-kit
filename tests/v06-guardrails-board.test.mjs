@@ -89,11 +89,15 @@ test('templates/soul: pointer blocks are properly closed and mention v0.6 guardr
   }
 });
 
-test('release alignment: VERSION is 0.6.0 and AGENTS/CLAUDE/GEMINI are byte-identical', () => {
+test('release alignment: VERSION is 0.6.0, CLAUDE.md < 8KB, and AGENTS/GEMINI point to CLAUDE.md', () => {
   assert.equal(readFileSync('VERSION', 'utf8').trim(), '0.6.0');
-  const agents = readFileSync('AGENTS.md');
-  assert.ok(agents.equals(readFileSync('CLAUDE.md')), 'CLAUDE.md must match AGENTS.md byte-for-byte');
-  assert.ok(agents.equals(readFileSync('GEMINI.md')), 'GEMINI.md must match AGENTS.md byte-for-byte');
+  const claudeBuf = readFileSync('CLAUDE.md');
+  assert.ok(claudeBuf.length < 8192, `CLAUDE.md must be < 8KB, got ${claudeBuf.length} bytes`);
+  for (const p of ['AGENTS.md', 'GEMINI.md']) {
+    const content = readFileSync(p, 'utf8');
+    assert.ok(content.includes('CLAUDE.md'), `${p} must point to CLAUDE.md`);
+    assert.ok(content.trim().split('\n').length <= 6, `${p} must be a concise pointer (<= 6 lines)`);
+  }
 });
 
 test('public repo hygiene: no forbidden words or hardcoded user home paths in modified files', () => {
