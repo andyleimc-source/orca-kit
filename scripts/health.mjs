@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { freemem, homedir, platform, totalmem, uptime } from 'node:os';
 import { join } from 'node:path';
-import { STATE_DIR, langOf, loadConfig } from './lib.mjs';
+import { KIT, STATE_DIR, langOf, loadConfig } from './lib.mjs';
 
 const en = langOf(loadConfig({ required: false })) === 'en';
 const run = (cmd, args, shell = false) => {
@@ -94,4 +94,53 @@ if (existsSync(inboxPath) || existsSync(reviewsPath)) {
   }
 } else {
   console.log(en ? '(no due-scan state files yet; run scripts/due-scan.mjs --write-state when ready)' : '（还没有 due-scan 状态文件，启用后跑 scripts/due-scan.mjs --write-state）');
+}
+
+// v0.7 治理闭环状态（优化台账 / 信任梯子 / 衰退护栏）
+console.log(en ? '== Governance status (v0.7)' : '== 治理闭环状态（v0.7）');
+const optPath = process.env.ORCA_KIT_OPT_LEDGER || join(KIT, 'ops', 'optimizations.json');
+if (existsSync(optPath)) {
+  try {
+    const list = JSON.parse(readFileSync(optPath, 'utf8'));
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const watching = (list || []).filter((e) => e.status === 'watching' || e.status === '观察中');
+    const dueCount = watching.filter((e) => e.recheck && e.recheck <= todayStr).length;
+    console.log(en ? `optimizations.json: ${watching.length} watching (${dueCount} due)` : `optimizations.json：观察中 ${watching.length} 条（到期 ${dueCount} 条）`);
+  } catch {
+    console.log(en ? 'optimizations.json: unreadable' : 'optimizations.json：解析失败');
+  }
+} else {
+  console.log(en ? 'optimizations.json: (not initialized yet)' : 'optimizations.json：（尚未启用）');
+}
+const trustPath = process.env.ORCA_KIT_TRUST_POLICY || join(STATE_DIR, 'trust-ladder.json');
+if (existsSync(trustPath)) {
+  try {
+    const pol = JSON.parse(readFileSync(trustPath, 'utf8'));
+    const rules = pol.rules || [];
+    const active = rules.filter((r) => r.status === 'active').length;
+    const cand = rules.filter((r) => r.status === 'candidate').length;
+    const demoted = rules.filter((r) => r.status === 'demoted').length;
+    console.log(en ? `trust-ladder.json: ${active} active, ${cand} candidate, ${demoted} demoted` : `trust-ladder.json：生效 ${active} / 候选 ${cand} / 降级 ${demoted}`);
+  } catch {
+    console.log(en ? 'trust-ladder.json: unreadable' : 'trust-ladder.json：解析失败');
+  }
+} else {
+  console.log(en ? 'trust-ladder.json: (using built-in default template)' : 'trust-ladder.json：（使用内置默认模板）');
+}
+const decayPath = process.env.ORCA_KIT_DECAY_STATE || join(STATE_DIR, 'decay-guard.json');
+if (existsSync(decayPath)) {
+  try {
+    const st = JSON.parse(readFileSync(decayPath, 'utf8'));
+    const counts = {};
+    for (const v of Object.values(st.tasks || {})) {
+      const s = v?.stage || 'unknown';
+      counts[s] = (counts[s] || 0) + 1;
+    }
+    const summary = Object.entries(counts).map(([k, v]) => `${k}=${v}`).join(', ') || 'none';
+    console.log(en ? `decay-guard.json: ${summary}` : `decay-guard.json：${summary}`);
+  } catch {
+    console.log(en ? 'decay-guard.json: unreadable' : 'decay-guard.json：解析失败');
+  }
+} else {
+  console.log(en ? 'decay-guard.json: (not initialized yet)' : 'decay-guard.json：（尚未启用）');
 }

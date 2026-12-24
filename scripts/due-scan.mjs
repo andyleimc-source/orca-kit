@@ -275,6 +275,7 @@ export function scanWorkspace({ root, scope = 'default', today }) {
       touch_source: pTouch.source,
       file: projProgress,
       active_t_count: 0,
+      parked_count: 0,
       blocked_count: 0,
       scheduled_count: 0,
       overdue_count: 0,
@@ -332,7 +333,9 @@ export function scanWorkspace({ root, scope = 'default', today }) {
 
       const needsHuman = isTruthy(tFm.needs_human) || isTruthy(tFm.needs_owner);
       const blocked = isBlockedValue(tFm.blocked);
-      const hardDueExempt = pPaused && Boolean(due);
+      const wipPool = cleanText(tFm.wip_pool).toLowerCase();
+      const wipParked = wipPool === 'parked';
+      const hardDueExempt = (pPaused || wipParked) && Boolean(due);
       const escalateToB = safeSnooze >= 3;
 
       const tDueOverdue = Boolean(due && diffDays(todayStr, due) < 0);
@@ -359,6 +362,8 @@ export function scanWorkspace({ root, scope = 'default', today }) {
         blocked,
         blocked_reason: blocked ? cleanText(tFm.blocked) : null,
         importance: cleanText(tFm.importance) || null,
+        wip_pool: wipPool || 'active',
+        wip_parked: wipParked,
         relates: parseListField(tFm.relates),
         depends_on: parseListField(tFm.depends_on),
         last_real_touch: touch.date,
@@ -366,6 +371,7 @@ export function scanWorkspace({ root, scope = 'default', today }) {
         parent_paused: pPaused,
         hard_due_exempt: hardDueExempt,
         suppressed_by_paused_project: pPaused && !due,
+        suppressed_by_wip_parked: wipParked && !due,
         milestone_conflict: Boolean(milestoneDue && due && diffDays(milestoneDue, due) > 0),
         overdue: tDueOverdue || (!due && tNextOverdue),
         due_days_left: due ? diffDays(todayStr, due) : null,
@@ -381,6 +387,16 @@ export function scanWorkspace({ root, scope = 'default', today }) {
     let constrainedNonScheduled = 0;
     let nonScheduledCount = 0;
     for (const t of childTasks) {
+      if (t.wip_parked) {
+        pRecord.parked_count++;
+        if (t.due && (!pRecord.earliest_due || t.due < pRecord.earliest_due)) {
+          pRecord.earliest_due = t.due;
+        }
+        if (t.milestone_conflict) {
+          pRecord.milestone_conflict_tasks.push(t.code);
+        }
+        continue;
+      }
       if (t.blocked) pRecord.blocked_count++;
       if (t.overdue) pRecord.overdue_count++;
       const isSched =
@@ -414,7 +430,7 @@ export function scanWorkspace({ root, scope = 'default', today }) {
   const remindersInbox = [];
 
   for (const t of tasks) {
-    if (t.suppressed_by_paused_project) continue;
+    if (t.suppressed_by_paused_project || t.suppressed_by_wip_parked) continue;
 
     const reasons = [];
     let bucket = null;
@@ -435,7 +451,7 @@ export function scanWorkspace({ root, scope = 'default', today }) {
       bucket = 'c';
       reasons.push('hard_due_soon');
     } else if (t.check_days_left !== null && t.check_days_left <= 0) {
-      bucket = t.time_source === 'implicit_14d' ? 'c' : 'c';
+      bucket = 'c';
       reasons.push(t.time_source === 'implicit_14d' ? 'implicit_14d_due' : 'next_at_due');
     }
 
@@ -506,6 +522,7 @@ export function scanWorkspace({ root, scope = 'default', today }) {
     summary: {
       projects: projects.length,
       active_tasks: tasks.length,
+      parked_tasks: tasks.filter((t) => t.wip_parked).length,
       items_total: items.length,
       bucket_a: items.filter((i) => i.bucket === 'a').length,
       bucket_b: items.filter((i) => i.bucket === 'b').length,

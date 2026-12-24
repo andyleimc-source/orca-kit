@@ -3,6 +3,7 @@
 ## Scope
 - Run `node {{KIT}}/scripts/due-scan.mjs --root {{WORK_ROOT}} --lint --write-state` first (read-only scan; atomically writes `state/due-scan-*.json`, `state/project-reviews.json`, and `state/reminders-inbox.json`).
 - Skip `archive/`, archived, and frozen folders (frozen list recorded in `MEMORY.md`). When a project is `paused`, ordinary child `next_at` reminders are muted while formal hard `due` tasks remain exempt (`hard_due_exempt`).
+- WIP parking pool (v0.7): tasks marked `wip_pool: parked` (via `wip-guard.mjs park/unpark`) mute ordinary `next_at` / implicit `+14d` reminders and are excluded from project `big_limited` calculations, while formal hard `due` deadlines remain exempt.
 - Keep dual-track timing strict: `due` is a scarce hard deadline; `next_at` is an everyday action/check date. Active cards without explicit dates receive an implicit `last_real_touch + 14d` fallback (skipping `[bookkeeping]` / `[记账]` commits).
 - Entity tables: inspect every date field marked `"remind": true` in `entities/schema.json` across the corresponding JSON files (follow-ups, payments, renewals, expiries, etc.).
 - Include verbal deadlines {{OWNER}} asked to track in `MEMORY.md`.

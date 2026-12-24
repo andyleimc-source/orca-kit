@@ -1,5 +1,5 @@
 {
-  "_说明": "常驻定时任务定义。install-automations.mjs 按 name 幂等创建；已存在的同名任务默认不动（--update 按模板整条改回，--migrate 只补闸门和新对话这类升级字段，不动节拍和指令）。占位符由 ~/.orca-kit/config.json 填充。可选字段 model 和 effort 存在时会分别透传为 --model / --effort（不填则沿用 Bot 默认，推荐锁定单模型中档避免跨模型切缓存失效，仅少数低频深度复盘/审计任务按需显式指定单模型强档；此处不写死具体厂商模型 ID 以保持跨工具通用）。precheck 可以是一个名字或名字列表，按顺序用 && 连起来：workday = 工作日才跑，reconcile = 值班说明和值班任务变了才叫醒（对账闸），changed:<键> = 工作目录自上次放行后有新改动才叫醒，patrol = 守护巡逻（脚本自己做事，只有新急项才叫醒），none = 每次都跑。precheckTimeout 单位秒。",
+  "_说明": "常驻定时任务定义。install-automations.mjs 按 name 幂等创建；已存在的同名任务默认不动（--update 按模板整条改回，--migrate 只补闸门和新对话这类升级字段，不动节拍和指令）。占位符由 ~/.orca-kit/config.json 填充。可选字段 model 和 effort 存在时会分别透传为 --model / --effort（不填则沿用 Bot 默认；全端尽量保持一套一致的默认模型配置，避免运行中途临时切换导致提示词缓存反复失效，仅少数低频深度复盘/审计任务按需显式指定；此处不写死具体厂商模型 ID 以保持跨工具通用）。precheck 可以是一个名字或名字列表，按顺序用 && 连起来：workday = 工作日才跑，reconcile = 值班说明和值班任务变了才叫醒（对账闸），changed:<键> = 工作目录自上次放行后有新改动才叫醒，decay:<键> = 指数半衰期防空转降频闸（新活动秒醒），patrol = 守护巡逻（脚本自己做事，只有新急项才叫醒），none = 每次都跑。precheckTimeout 单位秒。",
   "automations": [
     {
       "bot": "工作执行官",
@@ -66,7 +66,7 @@
       "cron": "30 9 * * 1",
       "runsIn": "new",
       "precheck": [],
-      "prompt": "按 SOUL.md 和 playbooks/alert-rules.md 体检两个 Bot：先跑 node {{KIT}}/scripts/collab-audit.mjs 看协作问题（撞卡、越界卡、一次性任务跑进主对话或宽限过长、定时任务复用同一个对话、没闸门反复叫醒 AI），再读各自 SOUL.md，跑 orca automations list --json 和 orca automations runs --limit 100 --json，找重叠、冲突、连续失败、长期空跑和等批超过 3 天的卡片。最多 3 条，按条建事项卡片给推荐改法，工作项目相关的转给工作执行官。只诊断不动手。没有新问题只回 NO_REPLY。"
+      "prompt": "按 SOUL.md 和 playbooks/alert-rules.md 体检两个 Bot：先跑 node {{KIT}}/scripts/collab-audit.mjs、node {{KIT}}/scripts/duty-ledger.mjs audit --root {{WORK_ROOT}}、node {{KIT}}/scripts/wip-guard.mjs check --root {{WORK_ROOT}} 和 node {{KIT}}/scripts/opt-ledger.mjs due（看协作问题、孤儿上游与账本漂移、WIP 超限、到期优化复查），再读各自 SOUL.md，跑 orca automations list --json 和 orca automations runs --limit 100 --json，找重叠、冲突、连续失败、长期空跑和等批超过 3 天的卡片。最多 3 条，按条建事项卡片给推荐改法，工作项目相关的转给工作执行官。只诊断不动手。没有新问题只回 NO_REPLY。"
     },
     {
       "bot": "运维管家",

@@ -69,19 +69,21 @@ test('install-automations: buildScheduleArgs passes optional model and effort on
   assert.equal(both[both.indexOf('--effort') + 1], 'high');
 });
 
-test('templates/soul: pointer blocks are properly closed and mention v0.6 guardrails', () => {
+test('templates/soul: pointer blocks are properly closed and match VERSION with v0.6+ guardrails', () => {
+  const version = readFileSync('VERSION', 'utf8').trim();
   const files = [
     'templates/soul/工作执行官.md',
     'templates/soul/运维管家.md',
     'templates/soul/en/work-chief.md',
     'templates/soul/en/ops-guard.md',
   ];
-  const blockRe = /<!-- orca-kit:pointers v0\.6\.0 -->([\s\S]*?)<!-- \/orca-kit:pointers -->/;
+  const blockRe = /<!-- orca-kit:pointers v(\d+\.\d+\.\d+) -->([\s\S]*?)<!-- \/orca-kit:pointers -->/;
   for (const f of files) {
     const content = readFileSync(f, 'utf8');
     const m = content.match(blockRe);
-    assert.ok(m, `missing closed v0.6.0 pointers block in ${f}`);
-    const block = m[1];
+    assert.ok(m, `missing closed pointers block in ${f}`);
+    assert.equal(m[1], version, `pointer block version mismatch in ${f}`);
+    const block = m[2];
     assert.match(block, /workers\.mjs status/);
     assert.match(block, /40/);
     assert.match(block, /15/);
@@ -89,8 +91,8 @@ test('templates/soul: pointer blocks are properly closed and mention v0.6 guardr
   }
 });
 
-test('release alignment: VERSION is 0.6.0, CLAUDE.md < 8KB, and AGENTS/GEMINI point to CLAUDE.md', () => {
-  assert.equal(readFileSync('VERSION', 'utf8').trim(), '0.6.0');
+test('release alignment: VERSION is valid semver matching pointers, CLAUDE.md < 8KB, and AGENTS/GEMINI point to CLAUDE.md', () => {
+  assert.match(readFileSync('VERSION', 'utf8').trim(), /^\d+\.\d+\.\d+$/);
   const claudeBuf = readFileSync('CLAUDE.md');
   assert.ok(claudeBuf.length < 8192, `CLAUDE.md must be < 8KB, got ${claudeBuf.length} bytes`);
   for (const p of ['AGENTS.md', 'GEMINI.md']) {

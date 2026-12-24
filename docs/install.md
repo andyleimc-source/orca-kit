@@ -7,8 +7,8 @@
 |---|---|
 | 工具、文档、模板 | `~/.orca-kit/`（每次安装或升级覆盖） |
 | 配置 | `~/.orca-kit/config.json`（称呼、工作仓库、时区、工作日规则） |
-| 闸门和守护的状态、日志 | `~/.orca-kit/state/`（`gates.json`、`gates.log`、`worker-guard.json`、`collab-audit.json`；升级不动） |
-| 运维管家的记录 | `~/.orca-kit/ops/`（git 管理，升级不动） |
+| 闸门和守护的状态、日志 | `~/.orca-kit/state/`（`gates.json`、`gates.log`、`worker-guard.json`、`collab-audit.json`、`bot-card/`、`trust-ladder.json`、`trust-ladder-log.jsonl`、`decay-guard.json`；升级不动） |
+| 运维管家的记录 | `~/.orca-kit/ops/`（git 管理，`optimizations.json` 也在其中，升级不动） |
 | Bot 的家 | `~/.orca/bots/<目录>/`，按 bot.json 的 name 认 Bot。SOUL.md、MEMORY.md、memory/ 可以改；AGENTS.md、CLAUDE.md、bot.json 是 Orca 生成的，改了会被覆盖。`playbooks/`（巡检手册）、`state/`（去重基线）、`retired/`（收官项目手册）是本工具加的，Orca 不会自动读进对话，任务指令点名才读 |
 
 ## 对账
@@ -51,7 +51,9 @@
 - 主人拒了的，指纹（建议类型 + 涉及的表或目录）记进 `ops/workspace-rejected.md`，以后不再提，除非证据翻倍。
 
 ## 事项卡片与转派
-- 建卡前先 `node ~/.orca-kit/scripts/bot-item-new.mjs --bot <自己> --title <标题>` 查同任务号有没有没关的卡，有就在原卡上推进，不新建（确实是不同动作才加 `--force`）。
+- 建卡前先 `node ~/.orca-kit/scripts/bot-item-new.mjs --bot <自己> --title <标题>` 查同任务号有没有没关的卡；正式待批卡优先走 `node ~/.orca-kit/scripts/bot-card.mjs new <spec.json>`（原话逐字在前、AI 小结在后、编号和命令不进正文；高时效卡附 `--fp-file`/`--fp-cmd` 指纹，批后 `bot-card.mjs exec <卡号>` 校验变更退码 `5`；命中已启用 L2 免批规则退码 `4`）。
+- 定时账本与 WIP：`duty-ledger.mjs check/impact/audit` 管孤儿上游熔断与停方案影响面；`wip-guard.mjs check/park/unpark` 控单仓在制品与冷静池；`opt-ledger.mjs add/due/close` 强制先记改前数、7 天复查没效果就撤。
+- 收活验真：干活会话完工回报附 `[RECEIPT]`，跑 `node ~/.orca-kit/scripts/worker-accept.mjs check --receipt-file <路径> --repo <仓>` 核验文件、已推 commit 与改动范围。
 - 等主人拍板的事：`orca bot item add --title <一句话> --description <背景、选项、推荐> --done-means <怎样算完>`。涉及具体任务时标题以对应 T 编号开头（如「T12 回复待批：某人 · 来源」），方便主人按号回复。
 - 转给另一个 Bot：`orca bot item reassign <卡号> --to bot:<名字> --note <要点>`，对方会被叫醒接手。转出方回主人时给卡片链接，说「已转给 xx，进度看这张卡」。
 - 接手方干完：`orca bot item comment` 写结论和产出位置，`orca bot item done`，再 `bot-duty tell --from <自己> <转出方> "第 N 号卡已完成：<一句话>"`。
@@ -74,3 +76,4 @@ orca orchestration worker-start --spec "<要做什么，做完回报什么>" --a
 - 删一行：`orca bot memory forget --bot <名字> --fact '<原文>'`（单引号包住；原文里的单引号写成 `'\''`）。手动删会被放回。
 - 不存密码、密钥，只记放在哪。
 - 分处：`MEMORY.md` 和 `memory/` 每次醒来都整段进对话，只放每轮都要用的事实；巡检手册放 Bot 文件夹 `playbooks/`；提醒记录这类去重基线放 `state/`；收官项目的手册放 `retired/`。
+- **夜间记忆整理注意**：Orca 自带的夜间记忆整理若一次净新增超过 6 行会整次作废且进度不前移，连续失败 10 次会自动关闭。保持每天跑（不要改成每周），项目专属口径放 `playbooks/`，避免把长口径堆进 `MEMORY.md`。

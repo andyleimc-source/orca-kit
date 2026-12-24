@@ -26,3 +26,7 @@ For the first 30 days, report trends and proposals only—never auto-tune thresh
 1. Read-only verification (status checks, fingerprints, date/link linting).
 2. Pure bookkeeping/scheduling metadata updates (committed with `[bookkeeping]` / `[记账]`, never altering formal hard `due`).
 3. Adding existing `P`/`T` cross-reference links to `relates`.
+
+## Closed-Loop Rechecks & Layered Troubleshooting (v0.7)
+- **Additional weekly checks:** run `opt-ledger.mjs due` (no baseline = no change; revert after 7 days if ineffective), `duty-ledger.mjs audit` (orphan upstreams, expired active rows, ledger drift), `wip-guard.mjs check` (WIP overload), `decay-guard.mjs status` (backoff/hibernation states), and spot-check docs/memory against single sources of truth.
+- **Troubleshooting iron rule:** trace runtime logs and ledgers first (`state/gates.log`, card fingerprint files, trust-ladder audit log, `worker-accept` output, duty ledgers), classify the failing layer (permission gate, verification/terminal state, or dependency/version), and **fix scripts & hard gates first—edit prompts last**.

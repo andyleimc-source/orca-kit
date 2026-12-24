@@ -9,7 +9,7 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { DRY, ORCA, STATE_DIR, argv, botNames, findBotDir, gateLog, loadConfig, orca, readJson, writeJson, zonedParts } from './lib.mjs';
+import { DRY, ORCA, STATE_DIR, argv, botNames, findBotDir, gateLog, isMainModule, loadConfig, orca, readJson, writeJson, zonedParts } from './lib.mjs';
 
 const cfg = loadConfig({ required: false }) || {};
 const en = cfg.lang === 'en';
@@ -48,7 +48,7 @@ export function rolloverRound(dry = DRY) {
   return out;
 }
 
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split(/[\\/]/).pop())) {
+if (isMainModule(import.meta.url)) {
   const cmd = argv.find((a) => !a.startsWith('--')) || 'status';
   if (cmd === 'status') {
     for (const bot of Object.values(botNames(cfg))) {

@@ -9,8 +9,32 @@ import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DRY, isoLocal, langOf, listAutomations, listBots, loadConfig, orca, scanDuty } from './lib.mjs';
+import { DRY, isMainModule, isoLocal, langOf, listAutomations, listBots, loadConfig, orca, scanDuty } from './lib.mjs';
 
+export function buildTellPrompt({ msg, from = '', where = 'new', en = false }) {
+  let say;
+  if (from) {
+    say = en ? `Reply from "${from}": ${msg}` : `「${from}」转来回音：${msg}`;
+  } else if (where === 'chat') {
+    say = en
+      ? `The owner asked me to relay from another chat: ${msg}`
+      : `主人在别的会话里让我转达：${msg}`;
+  } else {
+    say = en
+      ? `The owner asked me to relay from another chat (this is a fresh chat; read the item or memory files mentioned if you need context): ${msg}`
+      : `主人在别的会话里让我转达（这是新开的对话，需要上下文就读话里提到的事项卡和记忆）：${msg}`;
+  }
+  if (where === 'chat') {
+    return en
+      ? `${say} (Handle this in the current Home chat according to your SOUL, and report to the owner if needed.)`
+      : `${say}（请按本 Bot 规则在当前主对话里处理，必要时向主人汇报）`;
+  }
+  return en
+    ? `${say} (Share this with the owner in chat; if it assigns a task, pick it up according to your SOUL.)`
+    : `${say}（在对话里把这句话告诉主人；如果这句话是交代任务，就照你的 SOUL 接手处理）`;
+}
+
+function main() {
 const args = process.argv.slice(2).filter((a) => a !== '--dry-run');
 const cmd = args.shift() || 'list';
 const cfg = loadConfig({ required: false });
@@ -87,16 +111,7 @@ switch (cmd) {
     const by = isoLocal(new Date(Date.now() + 60_000));
     const tag = `${new Date().toTimeString().slice(0, 8).replace(/:/g, '')}-${Math.random().toString(36).slice(2, 6)}`; // 含秒加随机，防同分钟撞名
     const name = en ? `Relay · ${tag}` : `转达·${tag}`;
-    const say = en
-      ? from
-        ? `Reply from "${from}": ${msg}`
-        : `The owner asked me to relay from another chat (this is a fresh chat; read the item or memory files mentioned if you need context): ${msg}`
-      : from
-        ? `「${from}」转来回音：${msg}`
-        : `主人在别的会话里让我转达（这是新开的对话，需要上下文就读话里提到的事项卡和记忆）：${msg}`;
-    const prompt = en
-      ? `${say} (Share this with the owner in chat; if it assigns a task, pick it up according to your SOUL.)`
-      : `${say}（在对话里把这句话告诉主人；如果这句话是交代任务，就照你的 SOUL 接手处理）`;
+    const prompt = buildTellPrompt({ msg, from, where, en });
     orca(
       ['automations', 'create', '--name', name, '--bot', bot, '--once', '--by', by, '--runs-in', where, '--missed-run-grace-minutes', '10', '--prompt', prompt],
       { write: true }
@@ -110,3 +125,6 @@ switch (cmd) {
     process.exit(1);
 }
 if (DRY) console.error('(dry-run)');
+}
+
+if (isMainModule(import.meta.url)) main();

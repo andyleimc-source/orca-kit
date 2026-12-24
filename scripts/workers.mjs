@@ -2,7 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ORCA, STATE_DIR, botNames, gateLog, loadConfig, orca, readJson, writeJson } from './lib.mjs';
+import { ORCA, STATE_DIR, botNames, gateLog, isMainModule, loadConfig, orca, readJson, writeJson } from './lib.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const norm = (p) => String(p || '').replace(/\\/g, '/').toLowerCase();
@@ -163,7 +163,7 @@ export function formatWorkerStatus(workers = [], limits = guardLimits(), { en = 
   return [header, ...body].join('\n');
 }
 
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split(/[\\/]/).pop())) {
+if (isMainModule(import.meta.url)) {
   const args = process.argv.slice(2);
   const cmd = args.find((a) => !a.startsWith('--')) || 'status';
   const json = args.includes('--json');

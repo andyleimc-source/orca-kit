@@ -9,7 +9,7 @@
 // 用法：node seed-bots.mjs [--dry-run]
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { DRY, KIT, botNames, findBotDir, fill, langOf, loadConfig, today } from './lib.mjs';
+import { BOTS_DIR, DRY, KIT, botNames, findBotDir, fill, langOf, loadConfig, today } from './lib.mjs';
 
 const cfg = loadConfig();
 const lang = langOf(cfg);

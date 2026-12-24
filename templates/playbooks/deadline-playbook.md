@@ -3,6 +3,7 @@
 ## 扫描范围
 - 优先跑 `node {{KIT}}/scripts/due-scan.mjs --root {{WORK_ROOT}} --lint --write-state`（只读扫描并原子写入 `state/due-scan-*.json`、`state/project-reviews.json`、`state/reminders-inbox.json`）。
 - 跳过 `archive/`、已归档、已冻结的目录（冻结清单记在 MEMORY.md）；项目为 `paused` 时静音子任务普通 `next_at`，但带正式硬 `due` 的子任务强制放行（`hard_due_exempt`）。
+- 冷静池（v0.7）：任务卡带 `wip_pool: parked`（用 `wip-guard.mjs park/unpark` 管理）时同样静音普通 `next_at` / 隐式 `+14d` 提醒且不计入项目 `big_limited`，但合法正式硬 `due` 依旧强制放行。
 - 严格区分双轨时间：`due` 是稀缺硬截止，`next_at` 是行动/检查日；未填显式时间的活卡由脚本按最近真实推进（跳过 `[记账]`/`[bookkeeping]` 提交）+ 14 天算隐式兜底检查日。
 - 实体表：`entities/schema.json` 里标了 `remind` 的日期字段（如下次跟进、回款、续约、证书到期），逐条看对应数据文件。
 - {{OWNER}} 口头交代过的期限，也记进 MEMORY.md 一起看。

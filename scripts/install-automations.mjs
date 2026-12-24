@@ -8,7 +8,7 @@
 //              先加 --dry-run 看会改什么。
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { DRY, KIT, argv, fill, langOf, listAutomations, listBots, loadConfig, nodeCmd, orca } from './lib.mjs';
+import { DRY, KIT, argv, fill, isMainModule, langOf, listAutomations, listBots, loadConfig, nodeCmd, orca } from './lib.mjs';
 
 // 仅在直接作为 CLI 运行时才读取 config.json 并执行，方便单测直接 import buildScheduleArgs。
 export function buildScheduleArgs(a, prompt, { timezone, pre } = {}) {
@@ -27,6 +27,10 @@ function gateOf(spec, a, cfg) {
   if (spec === 'reconcile') return { cmd: nodeCmd(cfg, 'gates.mjs', 'reconcile', `"${a.bot}"`), mark: 'gates.mjs" reconcile' };
   if (spec === 'patrol') return { cmd: nodeCmd(cfg, 'patrol.mjs'), mark: 'patrol.mjs' };
   if (spec.startsWith('changed:')) return { cmd: nodeCmd(cfg, 'gates.mjs', 'changed', '--key', spec.slice(8)), mark: `--key ${spec.slice(8)}` };
+  if (spec.startsWith('decay:')) {
+    const key = spec.slice(6);
+    return { cmd: nodeCmd(cfg, 'decay-guard.mjs', 'gate', key, '--watch', `"${cfg.workRoot}"`), mark: `decay-guard.mjs" gate ${key}` };
+  }
   throw new Error(`unknown precheck ${spec}`);
 }
 const gatesOf = (a, cfg) => (Array.isArray(a.precheck) ? a.precheck : a.precheck && a.precheck !== 'none' ? [a.precheck] : []).map((s) => gateOf(s, a, cfg));
@@ -34,11 +38,7 @@ const gatesOf = (a, cfg) => (Array.isArray(a.precheck) ? a.precheck : a.precheck
 // 旧版把手册放 memory/（每次醒来都被整段塞进对话），新版放 playbooks/，提醒记录放 state/
 const rewritePaths = (p) => p.replace(/memory\/deadline-playbook\.md/g, 'playbooks/deadline-playbook.md').replace(/memory\/alert-rules\.md/g, 'playbooks/alert-rules.md').replace(/memory\/reminded-/g, 'state/reminded-');
 
-function isDirectRun() {
-  return Boolean(process.argv[1]) && import.meta.url.endsWith(process.argv[1].split(/[\\/]/).pop());
-}
-
-if (isDirectRun()) {
+if (isMainModule(import.meta.url)) {
 const cfg = loadConfig();
 const en = langOf(cfg) === 'en';
 const update = argv.includes('--update');

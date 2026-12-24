@@ -34,13 +34,20 @@ node scripts/ws.mjs packs | scan --root <目录> | add-pack <包名> | new-proje
 node scripts/bot-duty.mjs scan | sync 工作执行官 | list
 node scripts/seed-bots.mjs
 node scripts/install-automations.mjs [--dry-run | --migrate | --update]
+node scripts/bot-card.mjs template|preview|new|verify|exec
+node scripts/duty-ledger.mjs check|impact|audit
+node scripts/worker-accept.mjs check (--dispatch <id> | --receipt-file <path>)
+node scripts/wip-guard.mjs check|park|unpark
+node scripts/trust-ladder.mjs list|eval|activate|demote|log|audit
+node scripts/opt-ledger.mjs add|due|close|list
+node scripts/decay-guard.mjs gate|touch|status
 node scripts/check.mjs
 node scripts/check-docs.mjs
 ```
 
 ## 目录与文档指针
-- `scripts/`：零依赖 Node 脚本（含 `workers.mjs status`、`due-scan.mjs`、`task-link-cascade.mjs` 等）。
-- `templates/`：SOUL、定时任务与 [templates/duty-section.md](templates/duty-section.md) 模板。
+- `scripts/`：零依赖 Node 脚本（含 `workers.mjs status`、`due-scan.mjs`、`task-link-cascade.mjs` 与 v0.7 治理闭环脚本）。
+- `templates/`：SOUL、定时任务、`trust-ladder(.en).json` 与 [templates/duty-section.md](templates/duty-section.md) 模板。
 - `workspace/`：职业包与规则正本（`RULES.md`、`ENTITIES.md`）。
 - 专题文档：
   - [docs/setup-steps.md](docs/setup-steps.md) — 安装与升级逐步操作明细

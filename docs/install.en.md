@@ -8,8 +8,8 @@ See [AGENTS.en.md](../AGENTS.en.md) for the installation flow. This document hol
 |---|---|
 | Kit scripts, docs, templates, workspace engine | `~/.orca-kit/` (refreshed on install/upgrade) |
 | Config | `~/.orca-kit/config.json` (owner, workRoot, lang, timezone, workdayMode) |
-| Gate and guard state and logs | `~/.orca-kit/state/` (`gates.json`, `gates.log`, `worker-guard.json`, `collab-audit.json`; untouched on upgrade) |
-| Ops Guard logs | `~/.orca-kit/ops/` (git-managed, untouched on upgrade) |
+| Gate and guard state and logs | `~/.orca-kit/state/` (`gates.json`, `gates.log`, `worker-guard.json`, `collab-audit.json`, `bot-card/`, `trust-ladder.json`, `trust-ladder-log.jsonl`, `decay-guard.json`; untouched on upgrade) |
+| Ops Guard logs | `~/.orca-kit/ops/` (git-managed, holds `optimizations.json`, untouched on upgrade) |
 | Bot home folders | `~/.orca/bots/<dir>/` (matched by `bot.json` `name`; edit `SOUL.md`, `MEMORY.md`, `memory/` only—`AGENTS.md`, `CLAUDE.md`, `bot.json` are Orca-managed. `playbooks/` (check handbooks), `state/` (dedup baselines) and `retired/` (finished-project handbooks) are added by this kit; Orca does not inject them, they are read only when a task prompt names them) |
 
 ## Duty Sync
@@ -56,7 +56,9 @@ Rules live in `~/.orca-kit/workspace/RULES.en.md` and schema rules in `workspace
 
 ## Items & Cross-Bot Reassignment
 
-- Before filing, run `node ~/.orca-kit/scripts/bot-item-new.mjs --bot <self> --title "<title>"` to check for an open item with the same task code. If one exists, progress it instead of filing a new one (add `--force` only for a genuinely different action).
+- Before filing, run `node ~/.orca-kit/scripts/bot-item-new.mjs --bot <self> --title "<title>"` to check duplicates. Issue formal approval cards via `node ~/.orca-kit/scripts/bot-card.mjs new <spec.json>` (verbatim quotes first, summary last, no task codes/commands in body; attach `--fp-file`/`--fp-cmd` fingerprints so `exec` exits `5` on stale sources; active L2 rules exit `4`).
+- Governance helpers: `duty-ledger.mjs check/impact/audit` (orphan-upstream breaking & pause blast radius), `wip-guard.mjs check/park/unpark` (WIP limits & parking pool), and `opt-ledger.mjs add/due/close` (baseline metrics + 7-day rechecks).
+- Worker acceptance: require `[RECEIPT]` blocks and verify with `node ~/.orca-kit/scripts/worker-accept.mjs check --receipt-file <path> --repo <dir>` (checks files, pushed commits, and scope prefixes).
 
 - Decisions for Owner: `orca bot item add --title "<T-code or short line>" --description "<context, options, recommendation>" --done-means "<criteria>"`. Prefix task-related items with their `T`-code (e.g. `T12 Reply draft: Name · Channel`) so the Owner can reply by number.
 - Reassign: `orca bot item reassign <id> --to bot:<name> --note "<key context>"`, and tell the Owner which item tracks progress.
@@ -82,3 +84,4 @@ Dispatch rules (one job per session, spec with goal/constraints/acceptance, stop
 - Remove: `orca bot memory forget --bot "<name>" --fact '<exact line>'` (single quotes; escape `'` as `'\''`). Manual deletions are restored by Orca.
 - Never store passwords or secrets—only where they are stored.
 - Where things live: `MEMORY.md` and `memory/` are injected in full on every wake, so keep only facts needed every run; check handbooks go in the Bot folder's `playbooks/`; dedup baselines such as reminder logs in `state/`; handbooks of finished projects in `retired/`.
+- **Nightly memory tidy-up:** Orca's built-in nightly tidy-up discards the entire run if net new lines exceed 6 (without advancing its cursor) and auto-disables after 10 consecutive failures. Keep it nightly rather than weekly, and put project-specific decisions in `playbooks/` instead of piling them into `MEMORY.md`.

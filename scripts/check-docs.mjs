@@ -39,7 +39,11 @@ for (const name of ['AGENTS.md', 'GEMINI.md']) {
 }
 
 // 3. 本地 markdown 链接存在性检查
-const docFiles = ['CLAUDE.md', 'AGENTS.md', 'GEMINI.md', 'docs/setup-steps.md'];
+const docsDir = join(ROOT, 'docs');
+const extraDocs = existsSync(docsDir)
+  ? readdirSync(docsDir).filter((f) => f.endsWith('.md')).sort().map((f) => `docs/${f}`)
+  : [];
+const docFiles = ['CLAUDE.md', 'AGENTS.md', 'AGENTS.en.md', 'GEMINI.md', 'README.md', 'README.en.md', ...extraDocs];
 const linkRe = /\[[^\]]*\]\(([^)]+)\)/g;
 for (const rel of docFiles) {
   const full = join(ROOT, rel);

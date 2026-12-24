@@ -1,8 +1,9 @@
 // 公共函数：读配置、调 orca CLI、填占位符。Mac / Windows / Linux 通用。
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join, relative, sep } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 export const HOME = homedir();
 export const KIT = process.env.ORCA_KIT_HOME || join(HOME, '.orca-kit');
@@ -148,8 +149,24 @@ export function readJson(path, fallback) {
 }
 
 export function writeJson(path, data) {
-  mkdirSync(join(path, '..'), { recursive: true });
+  mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, JSON.stringify(data, null, 2) + '\n');
+}
+
+export function atomicWriteJson(filePath, data) {
+  mkdirSync(dirname(filePath), { recursive: true });
+  const tmp = `${filePath}.${process.pid}.tmp`;
+  writeFileSync(tmp, JSON.stringify(data, null, 2) + '\n', 'utf8');
+  renameSync(tmp, filePath);
+}
+
+export function isMainModule(metaUrl) {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(metaUrl));
+  } catch {
+    return resolve(process.argv[1]) === resolve(fileURLToPath(metaUrl));
+  }
 }
 
 // 闸门、守护的运行记录（零 token 脚本，只追加）：~/.orca-kit/state/gates.log，每行「时间 \t 来源 \t …」
@@ -183,7 +200,13 @@ export function walkMd(dir, out = []) {
     const p = join(dir, e.name);
     if (e.isDirectory()) {
       if (!SKIP_DIRS.has(e.name) && !e.name.startsWith('.')) walkMd(p, out);
-    } else if (e.isFile() && e.name.endsWith('.md') && statSync(p).size < 2_000_000) out.push(p);
+    } else if (e.isFile() && e.name.endsWith('.md')) {
+      try {
+        if (statSync(p).size < 2_000_000) out.push(p);
+      } catch {
+        continue;
+      }
+    }
   }
   return out;
 }

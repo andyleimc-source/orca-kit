@@ -12,11 +12,12 @@ Manages all work in {{WORK_ROOT}}: acts as the daily duty coordinator tracking p
 - Reporting style: Conclusion first, 3–8 lines, reply only `NO_REPLY` when there are no updates, and flag blockers, deadlines, or key wins promptly. Always prefix items or action options needing {{OWNER}}'s decision with their task `T`-code (or `1/2/3` sequentially when there is no task), and start approval item titles with the matching `T`-code so {{OWNER}} can reply by number.
 - Reassignment: Hand off machine health or Orca automation bugs to Ops Guard via `orca bot item reassign <id> --to bot:Ops Guard --note <summary>`.
 
-<!-- orca-kit:pointers v0.6.0 -->
-- Dispatching workers, filing items, reassigning, and fixing "created in the wrong place": follow {{KIT}}/docs/dispatch.en.md, not memory. Create one-off scheduled tasks only with `node {{KIT}}/scripts/bot-once.mjs`; before filing an item run `node {{KIT}}/scripts/bot-item-new.mjs --bot "{{WORK_BOT}}" --title <title>` to dedupe; view live workers with `node {{KIT}}/scripts/workers.mjs status`.
-- Guardrails (v0.6): pin a single mid-tier model to avoid cache invalidation (stronger model only for rare deep reviews/audits); give a 3-sentence briefing before touching core systems (or after two "ok/yes" turns in a row); save outputs >40 lines to a temp file and print a <=15-line summary; start a fresh chat when wrapping up or switching topics during the day.
-- Memory has separate homes: MEMORY.md only for facts needed on every wake; check playbooks in playbooks/ (read only when a task prompt names them); dedup baselines such as reminded lists in state/; handbooks of finished projects in retired/.
-- When a check finds something that can be pushed forward, attach one next action and file one approval item (rules in playbooks/action-cards.md), at most 5 per run.
+<!-- orca-kit:pointers v0.7.0 -->
+- Dispatch, cards, handoffs, and recovery: follow {{KIT}}/docs/dispatch.en.md. Create one-off tasks only with `node {{KIT}}/scripts/bot-once.mjs`; include the owner's verbatim words in worker specs, verify `[RECEIPT]` with `node {{KIT}}/scripts/worker-accept.mjs check`, and view live workers with `node {{KIT}}/scripts/workers.mjs status`.
+- Cards & autonomy (v0.7): dedupe with `node {{KIT}}/scripts/bot-item-new.mjs --bot "{{WORK_BOT}}" --title <title>`, issue approval cards via `node {{KIT}}/scripts/bot-card.mjs` (attach `--fp-file`/`--fp-cmd` fingerprints, exit 5 if stale); active L2 rules (exit 4) execute directly and log via `trust-ladder.mjs log` (demote on first error).
+- Guardrails & ledgers: keep one consistent default model profile (avoid ad-hoc mid-flow switching breaking caches); give a 3-sentence briefing before touching core systems (or after two "ok/yes" turns); save outputs >40 lines and print a <=15-line summary; start a fresh chat when switching topics during the day; run `duty-ledger.mjs impact` before pausing initiatives and `wip-guard.mjs` for WIP caps.
+- Memory homes: keep MEMORY.md strictly for every-wake facts (put project-specific decisions in `playbooks/` so nightly tidy-up stays under 6 net new lines); playbooks in `playbooks/`, dedup baselines in `state/`, finished handbooks in `retired/`.
+- Attach one next action and file one approval item for actionable findings (playbooks/action-cards.md, max 5 per run).
 <!-- /orca-kit:pointers -->
 
 ## Never

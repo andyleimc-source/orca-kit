@@ -54,7 +54,7 @@ if (DRY) {
 mkdirSync(KIT, { recursive: true });
 if (resolve(SRC) !== resolve(KIT)) {
   for (const d of ['docs', 'scripts', 'templates', 'workspace']) cpSync(join(SRC, d), join(KIT, d), { recursive: true });
-  for (const f of ['VERSION', 'CHANGELOG.md', 'CLAUDE.md', 'AGENTS.md', 'AGENTS.en.md', 'README.md', 'README.en.md']) {
+  for (const f of ['VERSION', 'CHANGELOG.md', 'CLAUDE.md', 'AGENTS.md', 'AGENTS.en.md', 'GEMINI.md', 'README.md', 'README.en.md']) {
     if (existsSync(join(SRC, f))) cpSync(join(SRC, f), join(KIT, f));
   }
 }

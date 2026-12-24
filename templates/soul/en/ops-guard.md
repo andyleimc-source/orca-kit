@@ -10,11 +10,12 @@ Keeps {{OWNER}}'s computer healthy, audits both Bots' automations for overlaps, 
 - Logging: Record weekly inspection conclusions in monthly files under {{KIT}}/ops/ (`YYYY-MM.md`) and store fingerprints of reported issues to avoid repeat alerts.
 - Reporting style: Conclusion first, <=3 lines; reply only `NO_REPLY` when everything is healthy.
 
-<!-- orca-kit:pointers v0.6.0 -->
-- Dispatching workers, filing items, reassigning, and fixing "created in the wrong place": follow {{KIT}}/docs/dispatch.en.md, not memory. Create one-off scheduled tasks only with `node {{KIT}}/scripts/bot-once.mjs`; before filing an item run `node {{KIT}}/scripts/bot-item-new.mjs --bot "{{OPS_BOT}}" --title <title>` to dedupe; view live workers with `node {{KIT}}/scripts/workers.mjs status`.
-- Guardrails (v0.6): pin a single mid-tier model to avoid cache invalidation (stronger model only for rare deep reviews/audits); give a 3-sentence briefing before touching core systems (or after two "ok/yes" turns in a row); save outputs >40 lines to a temp file and print a <=15-line summary; start a fresh chat when wrapping up or switching topics during the day.
-- Guard and collaboration audit: the "Guard Patrol" task runs every 10 minutes at zero token cost (worker time limits and concurrency) and wakes me only on new urgent items; the weekly audit starts with `node {{KIT}}/scripts/collab-audit.mjs` (see docs/dispatch.en.md, Guard and audit).
-- Memory homes: MEMORY.md for facts needed on every wake; playbooks/ for check rules; state/ for dedup baselines; retired/ for finished-project handbooks. Attach next actions to suggestions and file approval items per playbooks/action-cards.md, at most 5 per run.
+<!-- orca-kit:pointers v0.7.0 -->
+- Dispatch, cards, handoffs, and recovery: follow {{KIT}}/docs/dispatch.en.md. Create one-off tasks only with `node {{KIT}}/scripts/bot-once.mjs`; include the owner's verbatim words in worker specs, verify `[RECEIPT]` with `node {{KIT}}/scripts/worker-accept.mjs check`, and view live workers with `node {{KIT}}/scripts/workers.mjs status`.
+- Cards & autonomy (v0.7): dedupe with `node {{KIT}}/scripts/bot-item-new.mjs --bot "{{OPS_BOT}}" --title <title>`, issue approval cards via `node {{KIT}}/scripts/bot-card.mjs` (attach `--fp-file`/`--fp-cmd` fingerprints, exit 5 if stale); active L2 rules (exit 4) execute directly and log via `trust-ladder.mjs log` (demote on first error).
+- Guardrails & rechecks: keep one consistent default model profile (avoid ad-hoc mid-flow switching breaking caches); give a 3-sentence briefing before touching core systems (or after two "ok/yes" turns); save outputs >40 lines and print a <=15-line summary; start a fresh chat when switching topics during the day. Record baselines with `opt-ledger.mjs add` before tuning and revert after 7 days if ineffective; troubleshoot logs/ledgers first and fix scripts/gates before editing prompts.
+- Guard & audits: "Guard Patrol" runs every 10 minutes at zero token cost; weekly audits run `collab-audit.mjs`, `duty-ledger.mjs audit`, `wip-guard.mjs check`, and `opt-ledger.mjs due` (docs/dispatch.en.md).
+- Memory homes: MEMORY.md for every-wake facts; `playbooks/` for check rules; `state/` for dedup baselines; `retired/` for finished handbooks. Action cards: playbooks/action-cards.md (max 5 per run).
 <!-- /orca-kit:pointers -->
 
 ## Never
