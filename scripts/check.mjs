@@ -46,7 +46,7 @@ for (const a of tpl) {
 }
 
 // 0.4.0+ 的脚本都在、语法能过
-const SCRIPTS = ['gates', 'workers', 'worker-guard', 'collab-audit', 'home-rollover', 'patrol', 'bot-once', 'bot-item-new', 'due-scan', 'task-link-cascade', 'duty-ledger', 'wip-guard', 'trust-ladder', 'bot-card', 'worker-accept', 'opt-ledger', 'decay-guard'];
+const SCRIPTS = ['gates', 'workers', 'worker-guard', 'collab-audit', 'home-rollover', 'patrol', 'bot-once', 'bot-item-new', 'due-scan', 'task-link-cascade', 'duty-ledger', 'wip-guard', 'trust-ladder', 'bot-card', 'worker-accept', 'opt-ledger', 'decay-guard', 'connectors'];
 for (const sc of SCRIPTS) {
   const f = join(KIT, 'scripts', `${sc}.mjs`);
   const r = existsSync(f) ? spawnSync(process.execPath, ['--check', f], { encoding: 'utf8' }) : { status: 1 };

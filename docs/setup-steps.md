@@ -63,7 +63,7 @@ node scripts/bot-duty.mjs sync 工作执行官           # 立刻对账，把第
   2. 以后怎么用：运维管家每周一会体检工作目录，提最多 3 条整理建议等他批。想让 Bot 盯什么，对任何 AI 说「给 xx 项目加值班说明」，或直接在工作执行官的对话里说。待批的事会出现在 Orca 的事项卡片里。
   3. 提醒主人一件事：Bot 的主对话（直接跟它聊天的那个）会在凌晨至少隔 7 天换成新的，之前的聊天记录不在了，但 Bot 的记忆、定时任务和事项卡片都在，要留的话别只放在聊天里。
   4. 派活和守护的规矩见用户目录下 `.orca-kit/docs/dispatch.md`（Bot 自己会读，不用主人看）。
-  5. 可选项见用户目录下 `.orca-kit/docs/optional.md`（多台电脑互连、手机查看、国内网络加速、消息归位），需要时再说。
+  5. 可选项见用户目录下 `.orca-kit/docs/optional.md`（多台电脑互连、手机查看、国内网络加速、消息归位），可选连接器清单见 `.orca-kit/docs/connectors.md`（`node scripts/connectors.mjs list|check`），需要时再说。
 
 ## 升级（主人已装过，说「按 AGENTS.md 升级」或「按 CLAUDE.md 升级」）
 

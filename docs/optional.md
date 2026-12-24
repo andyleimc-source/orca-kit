@@ -1,6 +1,6 @@
 # 装完后的可选项
 
-主流程装完就能用。下面这些按需要再让 AI 做，每项都是独立的。
+主流程装完就能用。下面这些按需要再让 AI 做，每项都是独立的；邮箱、协同平台（如 `hap-cli`、`dws`）、浏览器（`browser-skill` / `bsk`）、文档设计（`wps365-cli`、Figma）、推送等配套工具的统一接入契约与探测命令见 [connectors.md](connectors.md)（`node scripts/connectors.mjs list|check`）。
 
 ## A. 多台电脑互连
 在一台电脑的 Orca 里看、操作另一台电脑上的会话和 Bot。

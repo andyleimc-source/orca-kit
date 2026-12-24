@@ -24,6 +24,10 @@ import {
   verifyFingerprints,
 } from '../scripts/bot-card.mjs';
 import {
+  formatCatalog,
+  loadCatalog,
+} from '../scripts/connectors.mjs';
+import {
   computeDecayStage,
   evaluateDecayGate,
 } from '../scripts/decay-guard.mjs';
@@ -475,9 +479,36 @@ test('decay-guard: HOT -> WARM -> COOL -> HIBERNATE backoff and instant wake on 
   assert.equal(woke.stage, 'HOT');
 });
 
+test('connectors: catalog schema, bilingual formatting, and CLI list/show', () => {
+  const catalog = loadCatalog(resolve('connectors/catalog.json'));
+  assert.ok(Array.isArray(catalog.connectors) && catalog.connectors.length >= 9);
+  const catIds = new Set((catalog.categories || []).map((c) => c.id));
+  assert.equal(catIds.size, 4);
+  for (const item of catalog.connectors) {
+    assert.ok(item.id && catIds.has(item.category));
+    assert.ok(item.name && item.name_en && item.summary && item.summary_en);
+    assert.ok(item.install_hint && item.install_hint_en);
+  }
+  const zhText = formatCatalog(catalog, { en: false });
+  assert.match(zhText, /browser/);
+  assert.match(zhText, /邮箱连接器/);
+  const enText = formatCatalog(catalog, { en: true });
+  assert.match(enText, /Optional Connectors/);
+  assert.match(enText, /Email Connector/);
+
+  const listRun = spawnSync(process.execPath, [resolve('scripts/connectors.mjs'), 'list', '--json'], { encoding: 'utf8' });
+  assert.equal(listRun.status, 0);
+  const parsed = JSON.parse(listRun.stdout);
+  assert.equal(parsed.connectors.length, catalog.connectors.length);
+
+  const showRun = spawnSync(process.execPath, [resolve('scripts/connectors.mjs'), 'show', 'browser', '--lang', 'en'], { encoding: 'utf8' });
+  assert.equal(showRun.status, 0);
+  assert.match(showRun.stdout, /browser-skill/);
+});
+
 test('full-repo release alignment and public hygiene scan', () => {
   const version = readFileSync('VERSION', 'utf8').trim();
-  assert.equal(version, '0.7.0');
+  assert.equal(version, '0.7.1');
   assert.ok(readFileSync('CLAUDE.md').length < 8192);
   for (const soul of [
     'templates/soul/工作执行官.md',

@@ -1,6 +1,6 @@
 # Optional Extensions
 
-The core setup works standalone. Add any of these independent extensions later when needed:
+The core setup works standalone. Add any of these independent extensions later when needed. For the unified opt-in Connectors catalog (Email, `hap-cli` / `dws`, `browser-skill` / `bsk`, `wps365-cli`, Figma MCP, Tailscale, ADB / Reelie, mobile push), see [connectors.en.md](connectors.en.md) (`node scripts/connectors.mjs list|check`).
 
 ## A. Multi-Computer Access
 

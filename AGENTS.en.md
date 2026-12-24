@@ -96,7 +96,7 @@ Ops Guard also gets a "Guard Patrol" task (every 10 minutes, zero tokens; it enf
   2. How to use it day-to-day: Ops Guard audits machine health, automations, and workspace structure weekly and files up to 3 approval items; to put a project on schedule, tell any AI `Add a ## Duty section to project X` or tell Work Chief directly; approvals appear as Orca items.
   3. Tell the Owner one thing: a Bot's Home chat (the one they talk to directly) is replaced by a fresh one in the early morning at most every 7 days; the old chat history is gone, but memory, automations, and items stay, so do not keep important things only in chat.
   4. Dispatch and guard rules live in `~/.orca-kit/docs/dispatch.en.md` (the Bots read it themselves; the Owner does not need to).
-  5. Optional add-ons live in `~/.orca-kit/docs/optional.en.md` (multi-computer sync, mobile Orca access, inbox/mailroom automation, private remote backup).
+  5. Optional add-ons live in `~/.orca-kit/docs/optional.en.md`, and the opt-in Connectors catalog lives in `~/.orca-kit/docs/connectors.en.md` (`node scripts/connectors.mjs list|check`).
 
 ## Upgrading (the Owner already installed it and says "upgrade per AGENTS.en.md")
 

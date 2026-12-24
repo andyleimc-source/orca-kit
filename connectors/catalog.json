@@ -1,0 +1,166 @@
+{
+  "version": 1,
+  "updated_at": "2026-12-24",
+  "contract": {
+    "zh": [
+      "零 token 前置闸门：周期读取外部系统前先跑只读探测脚本，无新输入退出码 1，不叫醒 AI。",
+      "凭据绝不进仓库：token、cookie、webhook 网址只存本机 600 权限文件或环境变量，不写进工作目录和 Bot MEMORY.md。",
+      "读取可自主、写入与外发必先批：对外发消息、花钱、改业务数据一律走 scripts/bot-card.mjs 先审后发，且发件人/来源校验尽量落在脚本层。"
+    ],
+    "en": [
+      "Zero-token precheck gate: run a read-only probe before waking a Bot; exit 1 when nothing is new so idle polls cost zero tokens.",
+      "Credentials stay outside git: store tokens, cookies, and webhook URLs in local chmod-600 files or env vars—never in workspace repos or Bot MEMORY.md.",
+      "Read autonomously, approve writes/sends first: route external sends, spending, and mutations through scripts/bot-card.mjs, and keep sender/source validation inside deterministic scripts."
+    ]
+  },
+  "categories": [
+    {
+      "id": "messaging",
+      "name": "消息与办公",
+      "name_en": "Messaging & Workplace"
+    },
+    {
+      "id": "browser",
+      "name": "浏览器与审稿交付",
+      "name_en": "Browser & Preview Delivery"
+    },
+    {
+      "id": "docs_design",
+      "name": "文档与设计",
+      "name_en": "Docs & Design"
+    },
+    {
+      "id": "devices_push",
+      "name": "跨机与移动扩展",
+      "name_en": "Networking, Devices & Push"
+    }
+  ],
+  "connectors": [
+    {
+      "id": "email",
+      "category": "messaging",
+      "name": "邮箱连接器（IMAP / Gmail / Microsoft 365）",
+      "name_en": "Email Connector (IMAP / Gmail / Microsoft 365)",
+      "kind": "cli",
+      "detect_bin": [
+        "ms365",
+        "himalaya"
+      ],
+      "summary": "收发公司与个人邮件，配合「收发室」探测闸实现有新信才唤醒、回复一律建待批卡。",
+      "summary_en": "Read and draft work or personal email; pair with a zero-token probe gate so Bots wake only on new mail and always ask before sending.",
+      "install_hint": "按邮箱服务配置 IMAP/API 或对应 CLI，凭据放本机 600 权限文件；接入方式见 docs/optional.md 的「消息归位」。",
+      "install_hint_en": "Configure IMAP/API or your preferred mail CLI with local chmod-600 credentials; wire it using the Mailroom pattern in docs/optional.en.md."
+    },
+    {
+      "id": "im-work",
+      "category": "messaging",
+      "name": "协作平台连接器（HAP hap-cli / 钉钉 dws / Slack / 飞书 / 企微）",
+      "name_en": "Workplace IM & Apps (HAP hap-cli / DingTalk dws / Slack / Feishu / WeCom)",
+      "kind": "cli",
+      "detect_bin": [
+        "hap",
+        "dws"
+      ],
+      "summary": "查询通讯录、日程、审批待办和业务表格，接收群聊或私信并经待批卡起草回复。",
+      "summary_en": "Query contacts, calendars, approvals, and workplace tables, and draft replies to DMs or group chats behind approval cards.",
+      "install_hint": "安装所用平台的官方或社区 CLI（如 hap、dws），在命令行完成一次登录授权即可；不推荐直接把需要频繁刷新的长表单全挂进全局提示词。",
+      "install_hint_en": "Install the CLI for your workplace platform (e.g., hap, dws) and sign in locally; avoid loading huge tool schemas into every prompt unless needed."
+    },
+    {
+      "id": "browser",
+      "category": "browser",
+      "name": "浏览器自动化连接器（browser-skill / bsk）",
+      "name_en": "Logged-in Browser Automation (browser-skill / bsk)",
+      "kind": "skill",
+      "detect_bin": [
+        "bsk"
+      ],
+      "summary": "复用本机已登录的 Chrome 会话查看网页、填表或抓公开信息，避免重复扫码和无头浏览器风控。",
+      "summary_en": "Reuse your already signed-in Chromium session for inspection, forms, and web tasks without repeated logins or brittle headless setups.",
+      "install_hint": "安装 bsk CLI 与对应的 browser-skill；涉及提交、下单、发帖等写操作仍须停在确认前一步交给主人拍板。",
+      "install_hint_en": "Install the bsk CLI and matching browser-skill; always stop before final submit, payment, or publish actions for Owner confirmation."
+    },
+    {
+      "id": "html-preview",
+      "category": "browser",
+      "name": "手机审稿页面托管（vibeshare 或任意静态托管）",
+      "name_en": "Mobile HTML Preview Hosting (vibeshare or static host)",
+      "kind": "service",
+      "detect_bin": [
+        "vibeshare"
+      ],
+      "summary": "把带图表或图片的 HTML 报告发布成手机可打开的在线链接，避开手机端无法打开本地 file:// 路径的问题。",
+      "summary_en": "Publish HTML reports and image galleries to shareable links so mobile reviews never hit broken local file:// paths.",
+      "install_hint": "安装 vibeshare 或使用私有静态托管服务；页面与脚本绝不写入任何真实密钥，发链接前确认页面和资源返回 HTTP 200。",
+      "install_hint_en": "Install vibeshare or use any private static host; never embed real secrets in HTML/JS, and verify HTTP 200 for pages and assets before sharing."
+    },
+    {
+      "id": "docs",
+      "category": "docs_design",
+      "name": "在线文档连接器（WPS wps365-cli / Notion / Google Docs）",
+      "name_en": "Cloud Docs Connector (WPS wps365-cli / Notion / Google Docs)",
+      "kind": "cli",
+      "detect_bin": [
+        "wps365-cli",
+        "wps365"
+      ],
+      "summary": "直接用命令行读写在线文档和表格，免去截图切窗口的低效流程。",
+      "summary_en": "Read and update cloud documents and spreadsheets via CLI instead of fragile GUI automation or screenshots.",
+      "install_hint": "安装 wps365-cli 或对应云文档 CLI/MCP，按官方文档在本机完成授权。",
+      "install_hint_en": "Install wps365-cli or your cloud-docs CLI/MCP and authorize locally per its official docs."
+    },
+    {
+      "id": "design",
+      "category": "docs_design",
+      "name": "设计工具连接器（Figma MCP / Design Skills）",
+      "name_en": "Design Connector (Figma MCP / Design Skills)",
+      "kind": "mcp",
+      "detect_bin": [],
+      "summary": "读取设计稿变量、截图与组件结构，把界面改动同步到画布。",
+      "summary_en": "Inspect design variables, screenshots, and component structures or sync layouts onto design canvases.",
+      "install_hint": "在 AI 工具自己的 MCP 配置里接入需要 OAuth 登录的服务（如 Figma），不要硬塞进 Orca 全局 MCP 名单（见 docs/pitfalls.md #12）。",
+      "install_hint_en": "Configure OAuth-gated MCP servers (such as Figma) inside your AI CLI's own MCP config rather than Orca's global MCP list (see docs/pitfalls.en.md #12)."
+    },
+    {
+      "id": "mesh",
+      "category": "devices_push",
+      "name": "多机与手机组网（Tailscale）",
+      "name_en": "Private Mesh Networking (Tailscale)",
+      "kind": "network",
+      "detect_bin": [
+        "tailscale"
+      ],
+      "summary": "打通多台电脑与手机的私有内网，让远程控制 Orca 会话与跨机文件同步不依赖公网暴露端口。",
+      "summary_en": "Connect computers and mobile devices over a private mesh so remote Orca access and device links work without exposing public ports.",
+      "install_hint": "在各台电脑和手机安装 Tailscale 并登录同一私有网络；配对说明见 docs/optional.md。",
+      "install_hint_en": "Install Tailscale on each computer and phone in your private tailnet; pairing notes are in docs/optional.en.md."
+    },
+    {
+      "id": "phone",
+      "category": "devices_push",
+      "name": "安卓手机控制与通知（ADB / Reelie）",
+      "name_en": "Android Control & Notifications (ADB / Reelie)",
+      "kind": "cli",
+      "detect_bin": [
+        "adb",
+        "reelie"
+      ],
+      "summary": "通过 ADB 或 Reelie 读取手机通知栏、辅助查验和操作移动应用，建议配短锁与单口汇流避免多任务互撞。",
+      "summary_en": "Read mobile notifications or drive Android apps via ADB or Reelie; pair with locking and single-entry routing to prevent task collisions.",
+      "install_hint": "按需安装 platform-tools（adb）或 reelie CLI；敏感 App 交互一律停在付款或外发前交主人确认。",
+      "install_hint_en": "Install Android platform-tools (adb) or the reelie CLI as needed; always pause before payments or external sends."
+    },
+    {
+      "id": "push",
+      "category": "devices_push",
+      "name": "分级手机强推送（Bark / Pushover / ntfy）",
+      "name_en": "Tiered Mobile Push (Bark / Pushover / ntfy)",
+      "kind": "service",
+      "detect_bin": [],
+      "summary": "仅用于真急事件（线上故障、新进线首次建卡、客户等待），日常进度和恢复通知不推送防吵。",
+      "summary_en": "Reserve mobile pushes strictly for urgent alerts (outages, first-time intake cards, waiting contacts); keep routine progress and recovery silent.",
+      "install_hint": "把推送 token 放在本机私有配置里，在通知脚本中设去重和等级闸门（例如首次进线仅推 1 次）。",
+      "install_hint_en": "Keep push tokens in local private config and add deduplication plus severity gating (e.g., notify once on first intake)."
+    }
+  ]
+}

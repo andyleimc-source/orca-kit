@@ -1,5 +1,9 @@
 # 更新记录 / Changelog
 
+## 0.7.1
+- 新增可选连接器（Connectors）层：`connectors/catalog.json`（零密钥、中英双语，按消息与办公、浏览器与审稿交付、文档与设计、跨机与移动扩展 4 类登记邮箱、`hap-cli` / `dws`、`browser-skill` / `bsk`、`vibeshare`、`wps365-cli`、Figma MCP、Tailscale、ADB / Reelie、分级推送等配套工具及 3 条接入契约）；新增只读 CLI `scripts/connectors.mjs`（`list` / `show` / `check`）；补充 `docs/connectors(.en).md`，并在 `install-kit.mjs`、`check.mjs`、`optional(.en).md`、`CLAUDE.md`、`README(.en).md`、`AGENTS.en.md` 与 `setup-steps.md` 中接入指针。
+- Added opt-in Connectors layer: `connectors/catalog.json` (zero-secret, bilingual catalog across 4 categories covering Email, `hap-cli` / `dws`, `browser-skill` / `bsk`, `vibeshare`, `wps365-cli`, Figma MCP, Tailscale, ADB / Reelie, and tiered mobile push under a 3-rule integration contract), read-only CLI `scripts/connectors.mjs` (`list` / `show` / `check`), and `docs/connectors(.en).md`; wired into `install-kit.mjs`, `check.mjs`, `optional(.en).md`, `CLAUDE.md`, `README(.en).md`, `AGENTS.en.md`, and `setup-steps.md`.
+
 ## 0.7.0
 - 修复 5 处现存缺陷与漂移：`scripts/seed-bots.mjs` 补导 `BOTS_DIR`（修复缺 Bot 提示时 `ReferenceError`）；`scripts/bot-duty.mjs` 新增 `buildTellPrompt` 修正 `--home` 误写「这是新开的对话」；`scripts/lib.mjs` 给 `walkMd` 补断链保护并统一导出 `atomicWriteJson` / `isMainModule`；`scripts/install-kit.mjs` 补拷 `GEMINI.md`；`scripts/check-docs.mjs` 扩展校验全部 `docs/*.md` 与中英入口文档链接；`scripts/workers.mjs`、`home-rollover.mjs`、`install-automations.mjs` 统一用 `isMainModule`。
 - 项目级定时账本与孤儿上游熔断：新增 `scripts/duty-ledger.mjs`（`check` / `impact` / `audit`），解析 `templates/duty-section(.en).md` 新增的 `### 定时与资源账本` 表格，在单条停用、过期、依赖成环或孤儿上游（子线无开启中的下游）时自动熔断。

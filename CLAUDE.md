@@ -41,6 +41,7 @@ node scripts/wip-guard.mjs check|park|unpark
 node scripts/trust-ladder.mjs list|eval|activate|demote|log|audit
 node scripts/opt-ledger.mjs add|due|close|list
 node scripts/decay-guard.mjs gate|touch|status
+node scripts/connectors.mjs list|show|check
 node scripts/check.mjs
 node scripts/check-docs.mjs
 ```
@@ -56,4 +57,5 @@ node scripts/check-docs.mjs
   - [docs/dispatch.md](docs/dispatch.md) — 派活、守护巡逻与协作规矩
   - [docs/pitfalls.md](docs/pitfalls.md) — 常见坑点
   - [docs/optional.md](docs/optional.md) — 可选扩展（多机、手机、加速、收发室）
+  - [docs/connectors.md](docs/connectors.md) — 可选连接器（邮箱、HAP/IM、浏览器、文档设计、推送）
 - 改完文档或脚本后跑 `node scripts/check-docs.mjs` 与 `node --test tests/*.test.mjs`。
