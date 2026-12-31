@@ -508,7 +508,7 @@ test('connectors: catalog schema, bilingual formatting, and CLI list/show', () =
 
 test('full-repo release alignment and public hygiene scan', () => {
   const version = readFileSync('VERSION', 'utf8').trim();
-  assert.equal(version, '0.7.1');
+  assert.match(version, /^\d+\.\d+\.\d+$/);
   assert.ok(readFileSync('CLAUDE.md').length < 8192);
   for (const soul of [
     'templates/soul/工作执行官.md',

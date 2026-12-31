@@ -86,3 +86,11 @@
 - **收活机器验真（`worker-accept.mjs`）**：不轻信口头声明，按 `[RECEIPT]` 逐项核验文件存在（禁临时路径）、commit 存在且已推远端、未越出声明范围（`PASS`=0 / `WARN`=2 / `FAIL`=1）。
 - **WIP 冷静池、优化台账与指数衰退闸**：`wip-guard.mjs` 控单仓活跃与高优上限，`wip_pool: parked` 静音常规提醒但保留正式硬 `due` 豁免；`opt-ledger.mjs` 强制先记改前数、7 天复查没效果就撤；`decay-guard.mjs` 按 `HOT→WARM→COOL→HIBERNATE` 自动降频休眠，新真实活动秒醒。
 - **按层排障铁律**：复盘故障先查日志/台账定位失效层级（权限闸 / 验真终态 / 流程依赖），优先修脚本与硬闸，最后才改提示词。
+
+## 13. 可靠性底座、人话单卡与防重发外发（v0.8）
+
+- **单卡单问与人话卡片（`bot-card.mjs`）**：一张待批卡只讲一件事、只问一个问题（`asks.length <= 1`），硬拦打包「事项清单」卡与面向主人的内部黑话，支持可选 `undo` / `unverified`；对内可撤、少于 10 条的小事由 `internal.small_reversible` 直接办完并留痕。
+- **审批内容版本绑定 + 出站密钥硬拦**：发卡自动对拟稿和 `exec` 算 SHA-256 `content_binding`（失配退出码 **`5`**）；`secret-guard.mjs` 扫描 9 类高危正则与本地 `.env`/单值 `.txt`（退出码 **`6`**，零回显）。
+- **四态幂等外发（`outbound-guard.mjs`）**：有副作用外发（消息、PR、评论、建卡、邮件、webhook）统一落 `state/action-ledger.json`（`Planned -> Submitted -> Confirmed | Unknown`），超时/异常后硬拒盲重试（退码 **`4`**），须先 `reconcile --probe-cmd` 探测确认未发才解锁单次补发。
+- **诚实故障足迹（`rearview.mjs`）**：封闭词表 fail-closed、单调状态（`!` 永不被后续重试洗白），绝不自动注入模型上下文，仅供周检定位高频异常。
+- **验收与门禁加固**：`worker-accept.mjs` 新增基准测试防篡改（`[BASE TEST EDITED]`）、智能合并提交父提交选择（`upstream-into-branch` 取 `p2`，`feature-into-main` 取 `p1`）、共享主线脏文件隔离与同错停滞检测；`wip-guard.mjs` 新增 `admit` 进一出一与豁免保护；`gates.mjs` 只对结构化节拍与账本算指纹并加 2 小时冷却窗；完整规范见 [reliability.md](reliability.md)。

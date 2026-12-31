@@ -10,7 +10,8 @@ Bot 平时只做轻活，重活派「干活会话」。这份讲怎么派、怎�
 
 - **一件事一个会话**，别在同一个会话里接着派下一件事。
 - **指令写清三样**：目标、约束、验收标准。长的写成任务卡文件，用 `--spec-file <路径>` 交给它。凡是主人交代的活，**逐字附上主人原话**、截图绝对路径、报错原文与链接（两边冲突以原话为准，不要只给摘要）。再加两句：「模型调用超过 150 次或跑满 40 分钟还没完，就停下用 worker_done 报进度和卡点。」「命令输出预计超 40 行先落盘到临时文件，对话里只吐 ≤15 行摘要。」
-- **收活机器验真（v0.7）**：完工回报带 `[RECEIPT]` 块（`outcome`、`commits`、`files`、`urls`、`items`、`scope_note`），协调员必跑 `node scripts/worker-accept.mjs check --receipt-file <路径> --repo <仓>`（或 `--dispatch <id>`）。退码 `0` PASS、`2` WARN（纯文字无实证须抽查）、`1` FAIL（缺文件/临时路径/未推远端/越界，打回自修 1 次）。
+- **收活机器验真（v0.7/v0.8）**：完工回报带 `[RECEIPT]` 块（`outcome`、`commits`、`files`、`urls`、`items`、`scope_note`、`rejected`、`unverified`），协调员必跑 `node scripts/worker-accept.mjs check --receipt-file <路径> --repo <仓>`（支持 `--base-ref`、`--check-worktree`、`--allow-base-test-edit`、`--record`）。退码 `0` PASS、`2` WARN（纯文字无实证须抽查）、`1` FAIL（缺文件/临时路径/未推远端/越界/`[BASE TEST EDITED]` 擅改基准测试）；智能识别合并提交父提交（`upstream-into-branch` 取 `p2`，`feature-into-main` 取 `p1`），共享主线只查声明文件，连续 2 轮同错触发停滞换路。
+- **停滞后换路、入口处理与 PDF/长图护栏（v0.8）**：连续 2 轮同错先排除环境故障，再干净重开新路（保留硬约束与主人原话，多路比选验收放副本外）；能在建会/改期/建卡入口当场处理的事不靠高频轮询补漏；PDF/长图先抽文字再拼缩略图，每轮最多读 2 张（防单轮读整份 PDF 页面图导致请求超时卡死）。
 - **保持一致的默认模型配置**：避免运行中途临时切换模型击穿提示词缓存（跨模型切换会让大量历史输入按全价重算）。Bot 默认、常规定时与干活会话尽量沿用一套一致的默认模型配置；仅少数低频深度复盘/审计类定时任务按需显式指定（模板可选填 `model`/`effort`，`install-automations.mjs` 会透传为 `--model`/`--effort`）。
 - **动底层前「3 句话报备」**：停后台服务、批量改定时/配置、大量删改或改核心架构前（以及主人连续两轮只回「好/行」时），先用 3 句大白话说明「① 病根是什么 ② 哪些进保护区绝不动 ③ 改完一眼可见的变化」，确认后再动手。
 - **主对话（Home）只用来跟主人说话、拍板、转派**。预计超过十来次工具调用的活，派干活会话，别在主对话里接着干；白天长对话收尾或换话题时也建议按需新开对话，避免历史滚胖后每轮重算。
@@ -80,17 +81,18 @@ node scripts/bot-once.mjs --bot <Bot名> --name <任务名> --at "2026-12-20 10:
 
 ## 4. 事项卡：查重、转派、建错了怎么办
 
-- **建卡与退出码契约（v0.7）**：
-  - 查重：`node scripts/bot-item-new.mjs --bot <自己> --title <标题>`（2/3/4 位 T 号，`[提醒]` 独立分桶，同 Bot 同桶命中退码 **`3`**）。
-  - 正式待批卡：`node scripts/bot-card.mjs new <spec.json> [--fp-file <p>] [--fp-cmd <label=cmd>]`（原文逐字在前、AI 小结在后、编号和命令不进正文）。退出码 **`3`**=同号重复未关卡、**`4`**=命中已启用 L2 免批规则（直接执行并记 `trust-ladder.mjs log`）、**`5`**=源头材料指纹变更或校验失败（硬拦停，确认知情才加 `--force-stale`）。
-- **账本、WIP 与衰减护栏（v0.7）**：停方案前先跑 `duty-ledger.mjs impact`；控制单仓在制品跑 `wip-guard.mjs check/park/unpark`（`wip_pool: parked` 静音常规提醒但保留硬 `due`）；低活跃巡检可在模板挂 `decay:<key>` 使用 `decay-guard.mjs` 自动降频休眠。
+- **建卡、外发与退出码契约（v0.7/v0.8）**：
+  - 查重：`node scripts/bot-item-new.mjs --bot <自己> --title <标题> [--who <对方>]`（2/3/4 位 `T` 号、`Pxx-<ID>` 子号及同联系人基础 `P` 号回消息查重，`[提醒]` 独立分桶，同 Bot 同桶命中退码 **`3`**）。
+  - 正式待批卡：`node scripts/bot-card.mjs new <spec.json> [--fp-file <p>] [--fp-cmd <label=cmd>]`（一卡一问、禁打包清单与内部黑话、原文逐字在前、小结在后、可选 `undo`/`unverified`、命令存 `exec`）。退出码 **`3`**=同号重复未关卡、**`4`**=命中已启用 L2 免批规则（含 `internal.small_reversible`，办完记 `trust-ladder.mjs log`）、**`5`**=材料指纹或内容绑定 `content_binding` 失配（支持 `--expect-hash`/`--check-spec` 硬拦）、**`6`**=出站命中真实密钥（`secret-guard.mjs`，零回显）。
+  - 有副作用外发：`node scripts/outbound-guard.mjs run`（四态幂等台账；超时/异常落 `Unknown`，退码 **`4`** 须先 `reconcile --probe-cmd` 对账，退码 **`6`** 密钥拦截）；详细排障见 [reliability.md](reliability.md)。
+- **账本、WIP 与衰减护栏（v0.7/v0.8）**：停方案前先跑 `duty-ledger.mjs impact`；控制单仓在制品跑 `wip-guard.mjs check/admit/park/unpark`（`wip_pool: parked` 静音常规提醒并保留硬 `due`；`admit` 支持进一出一硬闸与豁免保护退码 `2`）；低活跃巡检挂 `decay:<key>` 使用 `decay-guard.mjs` 自动降频休眠；`rearview.mjs anomalies --days 7` 查封闭词表异常排行。
 
 ### 按层排障速查表（排查铁律）
 | 层级 | 先查哪份轨迹 | 根治动作（脚本优先，提示词最后） |
 |---|---|---|
-| 第 1 层：外壳与权限闸 | `state/gates.log`、`state/trust-ladder-log.jsonl`、账本表 | 补硬闸条件、调整 `trust-ladder` 策略（1 错即降级） |
-| 第 2 层：循环验真与终态 | `worker-accept.mjs` 输出、`state/bot-card/<id>.json` | 补材料版本指纹（退码 `5`）、强制远端推送校验与超时 |
-| 第 3 层：流程依赖与版本 | `duty-ledger.mjs audit`、`opt-ledger.mjs due`、唯一正本 | 修账本依赖、对齐正本并清理漂移、无改前数不改阈值 |
+| 第 1 层：外壳与权限闸 | `state/gates.log`、`state/trust-ladder-log.jsonl`、`secret-guard.mjs` 退码 `6` | 补硬闸条件、调整 `trust-ladder` 策略（1 错即降级） |
+| 第 2 层：循环验真与终态 | `worker-accept.mjs`、`state/bot-card/<id>.json`、`state/action-ledger.json` | 指纹与内容绑定（退码 `5`）、外发先对账（退码 `4`）、防改基准测试 |
+| 第 3 层：流程依赖与版本 | `duty-ledger.mjs audit`、`opt-ledger.mjs due`、`rearview.mjs anomalies` | 修账本依赖、对齐正本清理漂移、无改前数不改阈值 |
 - **转派**：事情归另一个 Bot 管，不自己干，建卡转过去：`orca bot item reassign <卡号> --to bot:<名字> --note <要点>`。转出方回主人时给卡片链接，说「已转给 xx，进度看这张卡」，别给对方对话的链接。接手方干完写结论、`orca bot item done`，再 `node scripts/bot-duty.mjs tell --from <自己> <转出方> "第 N 号卡已完成：<一句结论>"`。等主人拍板的事，由接手方建待批卡，不要转回转出方。分工原则：机器、Orca 任务本身的问题归运维管家；跟谁联系、发什么话、项目推进一律归工作执行官。
 - **建错了地方怎么纠正**：
   - 找错 Bot：**不动手**，直接建卡 `reassign` 给对的 Bot（或主人），回一句已转。

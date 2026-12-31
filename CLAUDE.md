@@ -37,17 +37,20 @@ node scripts/install-automations.mjs [--dry-run | --migrate | --update]
 node scripts/bot-card.mjs template|preview|new|verify|exec
 node scripts/duty-ledger.mjs check|impact|audit
 node scripts/worker-accept.mjs check (--dispatch <id> | --receipt-file <path>)
-node scripts/wip-guard.mjs check|park|unpark
+node scripts/wip-guard.mjs check|admit|park|unpark
 node scripts/trust-ladder.mjs list|eval|activate|demote|log|audit
 node scripts/opt-ledger.mjs add|due|close|list
 node scripts/decay-guard.mjs gate|touch|status
+node scripts/secret-guard.mjs --stdin|--file <path>
+node scripts/outbound-guard.mjs run|list|show|reconcile
+node scripts/rearview.mjs record|last|stats|anomalies
 node scripts/connectors.mjs list|show|check
 node scripts/check.mjs
 node scripts/check-docs.mjs
 ```
 
 ## 目录与文档指针
-- `scripts/`：零依赖 Node 脚本（含 `workers.mjs status`、`due-scan.mjs`、`task-link-cascade.mjs` 与 v0.7 治理闭环脚本）。
+- `scripts/`：零依赖 Node 脚本（含 v0.7 治理闭环与 v0.8 可靠性底座脚本）。
 - `templates/`：SOUL、定时任务、`trust-ladder(.en).json` 与 [templates/duty-section.md](templates/duty-section.md) 模板。
 - `workspace/`：职业包与规则正本（`RULES.md`、`ENTITIES.md`）。
 - 专题文档：
@@ -55,7 +58,8 @@ node scripts/check-docs.mjs
   - [docs/framework.md](docs/framework.md) — 整体框架与思路
   - [docs/install.md](docs/install.md) — Bot 运行时细则、路径、对账与记忆分处
   - [docs/dispatch.md](docs/dispatch.md) — 派活、守护巡逻与协作规矩
+  - [docs/reliability.md](docs/reliability.md) — 三层排障、防重发外发、密钥硬拦与故障足迹
   - [docs/pitfalls.md](docs/pitfalls.md) — 常见坑点
   - [docs/optional.md](docs/optional.md) — 可选扩展（多机、手机、加速、收发室）
-  - [docs/connectors.md](docs/connectors.md) — 可选连接器（邮箱、HAP/IM、浏览器、文档设计、推送）
+  - [docs/connectors.md](docs/connectors.md) — 可选连接器（邮箱、会议、HAP/IM、浏览器、文档设计、推送）
 - 改完文档或脚本后跑 `node scripts/check-docs.mjs` 与 `node --test tests/*.test.mjs`。

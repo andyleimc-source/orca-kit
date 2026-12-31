@@ -1,16 +1,16 @@
 {
   "version": 1,
-  "updated_at": "2026-12-24",
+  "updated_at": "2026-12-31",
   "contract": {
     "zh": [
       "零 token 前置闸门：周期读取外部系统前先跑只读探测脚本，无新输入退出码 1，不叫醒 AI。",
-      "凭据绝不进仓库：token、cookie、webhook 网址只存本机 600 权限文件或环境变量，不写进工作目录和 Bot MEMORY.md。",
-      "读取可自主、写入与外发必先批：对外发消息、花钱、改业务数据一律走 scripts/bot-card.mjs 先审后发，且发件人/来源校验尽量落在脚本层。"
+      "凭据绝不进仓库：token、cookie、webhook 网址只存本机 600 权限文件或环境变量，不写进工作目录和 Bot MEMORY.md；出站经 scripts/secret-guard.mjs 硬拦（退码 6，零回显）。",
+      "读取可自主、写入与外发必先批：对外发消息、花钱、改业务数据一律走 scripts/bot-card.mjs（内容绑定退码 5）与 scripts/outbound-guard.mjs（四态幂等、崩后先对账退码 4），且发件人/来源校验尽量落在脚本层。"
     ],
     "en": [
       "Zero-token precheck gate: run a read-only probe before waking a Bot; exit 1 when nothing is new so idle polls cost zero tokens.",
-      "Credentials stay outside git: store tokens, cookies, and webhook URLs in local chmod-600 files or env vars—never in workspace repos or Bot MEMORY.md.",
-      "Read autonomously, approve writes/sends first: route external sends, spending, and mutations through scripts/bot-card.mjs, and keep sender/source validation inside deterministic scripts."
+      "Credentials stay outside git: store tokens, cookies, and webhook URLs in local chmod-600 files or env vars—never in workspace repos or Bot MEMORY.md; outbound text passes scripts/secret-guard.mjs (exit 6, zero echo).",
+      "Read autonomously, approve writes/sends first: route external sends, spending, and mutations through scripts/bot-card.mjs (content binding, exit 5) and scripts/outbound-guard.mjs (4-state idempotent reconcile, exit 4), keeping sender/source checks inside deterministic scripts."
     ]
   },
   "categories": [
@@ -65,6 +65,21 @@
       "summary_en": "Query contacts, calendars, approvals, and workplace tables, and draft replies to DMs or group chats behind approval cards.",
       "install_hint": "安装所用平台的官方或社区 CLI（如 hap、dws），在命令行完成一次登录授权即可；不推荐直接把需要频繁刷新的长表单全挂进全局提示词。",
       "install_hint_en": "Install the CLI for your workplace platform (e.g., hap, dws) and sign in locally; avoid loading huge tool schemas into every prompt unless needed."
+    },
+    {
+      "id": "meetings",
+      "category": "messaging",
+      "name": "在线会议连接器（腾讯会议 / Zoom OpenAPI）",
+      "name_en": "Online Meetings Connector (Tencent Meeting / Zoom OpenAPI)",
+      "kind": "cli",
+      "detect_bin": [
+        "wemeet",
+        "zoom"
+      ],
+      "summary": "在建会、改期、取消入口当场同步会前提醒与拉取纪要/逐字稿，不靠高频轮询补漏。",
+      "summary_en": "Create, update, or cancel meetings while updating pre-meeting reminders right at the entry point, and pull transcripts/notes without polling loops.",
+      "install_hint": "配置对应会议平台的 OpenAPI 或 CLI（如 wemeet、zoom），凭据放本机 600 权限文件；在建会/改期入口直接联动提醒任务。",
+      "install_hint_en": "Configure your meeting platform CLI/OpenAPI (e.g., wemeet, zoom) with local chmod-600 credentials and update reminders inline when booking or rescheduling."
     },
     {
       "id": "browser",

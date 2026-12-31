@@ -144,3 +144,42 @@ if (existsSync(decayPath)) {
 } else {
   console.log(en ? 'decay-guard.json: (not initialized yet)' : 'decay-guard.json：（尚未启用）');
 }
+
+// v0.8 可靠性底座状态（外发台账 / 倒后镜足迹）
+console.log(en ? '== Reliability status (v0.8)' : '== 可靠性底座状态（v0.8）');
+const ledgerPath = process.env.ORCA_KIT_ACTION_LEDGER || join(STATE_DIR, 'action-ledger.json');
+if (existsSync(ledgerPath)) {
+  try {
+    const ld = JSON.parse(readFileSync(ledgerPath, 'utf8'));
+    const actions = Object.values(ld.actions || {});
+    const pending = actions.filter((a) => a.status === 'dispatching' || a.status === 'uncertain').length;
+    console.log(en ? `action-ledger.json: ${actions.length} action(s) (${pending} needing reconcile)` : `action-ledger.json：${actions.length} 条外发记录（待对账 ${pending} 条）`);
+  } catch {
+    console.log(en ? 'action-ledger.json: unreadable' : 'action-ledger.json：解析失败');
+  }
+} else {
+  console.log(en ? 'action-ledger.json: (not initialized yet)' : 'action-ledger.json：（尚未启用）');
+}
+const rvPath = process.env.ORCA_KIT_REARVIEW_LOG || join(STATE_DIR, 'rearview.jsonl');
+if (existsSync(rvPath)) {
+  try {
+    const cutoff = Date.now() - 7 * 86400_000;
+    const seen = new Map();
+    const rank = { '?': 0, '✓': 1, '!': 2 };
+    for (const ln of readFileSync(rvPath, 'utf8').split(/\r?\n/)) {
+      if (!ln.trim()) continue;
+      const row = JSON.parse(ln);
+      const ts = Date.parse(`${row.t}:00Z`);
+      if (Number.isFinite(ts) && ts < cutoff) continue;
+      const k = `${row.source}::${row.run_id}`;
+      const prev = seen.get(k);
+      if (!prev || (rank[row.status] ?? 0) >= (rank[prev] ?? 0)) seen.set(k, row.status);
+    }
+    const anom = [...seen.values()].filter((s) => s === '!' || s === '?').length;
+    console.log(en ? `rearview.jsonl (7d): ${seen.size} run(s), ${anom} anomaly/pending` : `rearview.jsonl（近 7 天）：${seen.size} 次运行，异常/未决 ${anom} 条`);
+  } catch {
+    console.log(en ? 'rearview.jsonl: unreadable' : 'rearview.jsonl：解析失败');
+  }
+} else {
+  console.log(en ? 'rearview.jsonl: (not initialized yet)' : 'rearview.jsonl：（尚未启用）');
+}

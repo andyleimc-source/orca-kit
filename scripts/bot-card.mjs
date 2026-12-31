@@ -1,22 +1,25 @@
 #!/usr/bin/env node
-// bot-card：结构化待批卡片 + 材料版本指纹（防批旧发新，零依赖）。
+// bot-card：结构化待批卡片 + 材料版本指纹 + 内容版本绑定 + 出站密钥硬拦（零依赖）。
 // 退出码约定：
-//   3 = 同任务号（或回消息同任务号+联系人）已有未关卡（加 --force 可新建）
+//   3 = 同编号（或回消息同编号+联系人）已有未关卡（加 --force 可新建）
 //   4 = 命中信任梯子已启用 L2 免批规则（直接执行并记 trust-ladder log；破例才加 --force）
-//   5 = 材料版本指纹发生变化或校验失败（verify / exec 默认硬拦；确认知情后才加 --force-stale）
+//   5 = 材料版本指纹或审批内容版本绑定失配（verify / exec 默认硬拦；确认知情后才加 --force-stale）
+//   6 = 命中真实密钥或高危凭证模式（secret-guard 硬拦，零回显）
 // 子命令：
 //   template [回消息|拍板|Reply|Decision] [--lang zh|en]
 //   preview <spec.json|->
 //   new <spec.json|-> [--force] [--fp-file <p>] [--fp-cmd <label=cmd|cmd>] [--fp <k=v>] [--dry-run]
 //   update <id> <spec.json|-> [--force] [--fp-file <p>] [--fp-cmd <label=cmd|cmd>] [--fp <k=v>] [--dry-run]
-//   verify <id> [--json]
-//   exec <id> [--force-stale] [--json]
+//   verify <id> [--expect-hash <hex>] [--check-spec <file>] [--json]
+//   exec <id> [--expect-hash <hex>] [--check-spec <file>] [--force-stale] [--json]
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { DRY, STATE_DIR, atomicWriteJson, isMainModule, langOf, loadConfig, orca, readJson } from './lib.mjs';
+import { emitFootprintSafe } from './rearview.mjs';
+import { BLOCK_EXIT_CODE, formatFindings, scanText } from './secret-guard.mjs';
 import { evaluateCardTrust, loadTrustPolicy } from './trust-ladder.mjs';
 
 const VALID_TYPES = new Set(['回消息', '拍板', '要你动手', '看一眼', 'Reply', 'Decision', 'Action Needed', 'FYI']);
@@ -24,15 +27,110 @@ const REPLY_TYPES = new Set(['回消息', 'Reply']);
 const FYI_TYPES = new Set(['看一眼', 'FYI']);
 const MAX_BODY_MESSAGES = 6;
 const MAX_BODY_MSG_CHARS = 3500;
-const RAW_CMD_RE = /(?:^|\s)(?:orca|node|git|ssh|curl|rm)\s+--?\w+|(?:\/[A-Za-z0-9._-]+){3,}/;
+const RAW_CMD_RE = /(?:^|\s)(?:orca|node|git|ssh|curl|rm)\s+--?\w+|(?:\/[A-Za-z0-9._-]+){3,}|--confirm\b|```(?:bash|sh|zsh|shell)\b/i;
+const NOISE_RE = /\bitem[:\s#]\d+|\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i;
 const TASK_PREFIX_RE = /^\s*T\d{2,5}\b/;
+const CHECKLIST_TITLE_RE = /事项清单|清单[（(]\s*\d+\s*项|action\s*checklist\s*\(\d+/i;
+const CHECKLIST_OPT_RE = /逐条挑|挑着办|全按推荐|pick\s+items|apply\s+all\s+recommended/i;
+const JARGON_RE = /冷静池|闸门|空转|值班(?:定时|催办)|护航定时|定时护航|在办任务|parking pool|precheck gate|decay gate/i;
 
 export function getCardDir() {
   return process.env.ORCA_KIT_CARD_DIR || join(STATE_DIR, 'bot-card');
 }
 
-function sha256(buf) {
-  return createHash('sha256').update(buf).digest('hex').slice(0, 16);
+function sha256Full(input) {
+  return createHash('sha256').update(input).digest('hex');
+}
+
+function sha256Short(buf) {
+  return sha256Full(buf).slice(0, 16);
+}
+
+function stripUrls(s) {
+  return String(s || '').replace(/https?:\/\/[^\s)）>」]+/g, ' ');
+}
+
+function normalizeUnverified(val) {
+  if (val == null) return [];
+  const raw = Array.isArray(val) ? val : [val];
+  return raw.map((x) => String(x ?? '').trim()).filter(Boolean);
+}
+
+function normalizeUndo(val) {
+  if (val == null) return '';
+  return String(val).replace(/\s*\n+\s*/g, ' ').trim();
+}
+
+export function canonicalJson(val) {
+  if (val === undefined) return 'null';
+  if (val === null || typeof val !== 'object') return JSON.stringify(val);
+  if (Array.isArray(val)) return `[${val.map((x) => canonicalJson(x)).join(',')}]`;
+  const keys = Object.keys(val).filter((k) => val[k] !== undefined).sort();
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(val[k])}`).join(',')}}`;
+}
+
+export function computeContentBinding(specOrRecord) {
+  const s = specOrRecord || {};
+  const draftPayload = {};
+  if (s.reply !== undefined && s.reply !== null) draftPayload.reply = s.reply;
+  if (s.draft !== undefined && s.draft !== null) draftPayload.draft = s.draft;
+  const hasDraft = Object.keys(draftPayload).length > 0;
+  const draft_hash = hasDraft ? sha256Full(canonicalJson(draftPayload)) : null;
+  const exec_hash = s.exec !== undefined && s.exec !== null ? sha256Full(canonicalJson(s.exec)) : null;
+  const bindingObj = {
+    version: 1,
+    type: s.type ?? null,
+    title: s.title ?? null,
+    reply: s.reply ?? null,
+    draft: s.draft ?? null,
+    exec: s.exec ?? null,
+  };
+  const binding_hash = sha256Full(canonicalJson(bindingObj));
+  return { version: 1, bound_at: new Date().toISOString(), draft_hash, exec_hash, binding_hash };
+}
+
+export function verifyContentBinding(record, { expectHash = null, checkSpec = null } = {}) {
+  const saved = record?.content_binding;
+  if (!saved || !saved.binding_hash) {
+    if (expectHash || checkSpec) {
+      return {
+        ok: false,
+        skipped: false,
+        diffs: [{ field: 'content_binding', reason: 'missing content_binding on legacy card', before: expectHash || 'binding', current: 'none' }],
+      };
+    }
+    return { ok: true, skipped: true, diffs: [] };
+  }
+  const diffs = [];
+  const recomputed = computeContentBinding(record);
+  if (recomputed.draft_hash !== (saved.draft_hash ?? null)) {
+    diffs.push({ field: 'draft', reason: 'stored reply/draft mutated after issue', before: saved.draft_hash, current: recomputed.draft_hash });
+  }
+  if (recomputed.exec_hash !== (saved.exec_hash ?? null)) {
+    diffs.push({ field: 'exec', reason: 'stored exec map mutated after issue', before: saved.exec_hash, current: recomputed.exec_hash });
+  }
+  if (recomputed.binding_hash !== saved.binding_hash) {
+    diffs.push({ field: 'binding', reason: 'stored content binding hash mismatch', before: saved.binding_hash, current: recomputed.binding_hash });
+  }
+  if (expectHash) {
+    const exp = String(expectHash).trim().toLowerCase();
+    if (exp.length < 8 || !String(saved.binding_hash).toLowerCase().startsWith(exp)) {
+      diffs.push({ field: 'expect_hash', reason: 'binding hash does not match --expect-hash', before: exp, current: saved.binding_hash });
+    }
+  }
+  if (checkSpec) {
+    const sb = computeContentBinding(checkSpec);
+    if (sb.draft_hash !== (saved.draft_hash ?? null)) {
+      diffs.push({ field: 'check_spec.draft', reason: 'candidate reply/draft changed since issue', before: saved.draft_hash, current: sb.draft_hash });
+    }
+    if (sb.exec_hash !== (saved.exec_hash ?? null)) {
+      diffs.push({ field: 'check_spec.exec', reason: 'candidate exec map changed since issue', before: saved.exec_hash, current: sb.exec_hash });
+    }
+    if (sb.binding_hash !== saved.binding_hash) {
+      diffs.push({ field: 'check_spec.binding', reason: 'candidate spec differs from approved binding', before: saved.binding_hash, current: sb.binding_hash });
+    }
+  }
+  return { ok: diffs.length === 0, skipped: false, diffs, expected: saved, current: recomputed };
 }
 
 export function parseFpCmdSpec(raw) {
@@ -53,10 +151,7 @@ export function parseFpKvSpec(raw) {
 }
 
 function normalizeFpSpecs(list = []) {
-  return list.map((item) => {
-    if (typeof item === 'string') return { kind: 'file', target: item };
-    return item;
-  });
+  return list.map((item) => (typeof item === 'string' ? { kind: 'file', target: item } : item));
 }
 
 function sampleOneFingerprint(spec) {
@@ -70,7 +165,7 @@ function sampleOneFingerprint(spec) {
     }
     const st = statSync(abs);
     const buf = readFileSync(abs);
-    return { kind: 'file', target: abs, exists: true, size: st.size, mtimeMs: Math.floor(st.mtimeMs), sha256: sha256(buf) };
+    return { kind: 'file', target: abs, exists: true, size: st.size, mtimeMs: Math.floor(st.mtimeMs), sha256: sha256Short(buf) };
   }
   if (spec.kind === 'cmd') {
     const r = spawnSync(spec.target, { shell: true, encoding: 'utf8', timeout: 15_000 });
@@ -81,7 +176,7 @@ function sampleOneFingerprint(spec) {
       label: spec.label || spec.target.slice(0, 32),
       target: spec.target,
       ok,
-      sha256: ok ? sha256(out) : null,
+      sha256: ok ? sha256Short(out) : null,
       error: ok ? null : String(r.error?.message || r.stderr || `exit ${r.status}`).trim().slice(0, 120),
     };
   }
@@ -118,6 +213,18 @@ export function verifyFingerprints(saved) {
   return { ok: diffs.length === 0, checked: sources.filter((s) => s.kind !== 'kv').length, diffs };
 }
 
+function collectSpecTextForSecrets(spec) {
+  const parts = [spec?.title, spec?.summary, spec?.checked, spec?.no_original, spec?.undo];
+  for (const m of spec?.messages || []) parts.push(m?.text, m?.zh);
+  for (const ev of spec?.evidence || []) parts.push(ev?.label, ev?.text, ev?.zh);
+  const replies = spec?.reply ? [].concat(spec.reply) : [];
+  for (const r of replies) parts.push(r?.to, r?.text, r?.zh);
+  if (spec?.draft) parts.push(typeof spec.draft === 'string' ? spec.draft : JSON.stringify(spec.draft));
+  if (spec?.exec) parts.push(typeof spec.exec === 'string' ? spec.exec : JSON.stringify(spec.exec));
+  parts.push(...normalizeUnverified(spec?.unverified));
+  return parts.filter(Boolean).join('\n');
+}
+
 export function lintCardSpec(spec, { en = false } = {}) {
   const errs = [];
   const type = String(spec?.type || '').trim();
@@ -131,8 +238,9 @@ export function lintCardSpec(spec, { en = false } = {}) {
     if (TASK_PREFIX_RE.test(title)) {
       errs.push(en ? 'title must not start with a task code (put it in spec.code)' : '标题不要以任务号开头（编号放 spec.code）');
     }
-    if (RAW_CMD_RE.test(title)) {
-      errs.push(en ? 'title must not contain raw commands or file paths' : '标题不要放命令或文件路径');
+    const cleanTitle = stripUrls(title);
+    if (RAW_CMD_RE.test(cleanTitle) || NOISE_RE.test(cleanTitle)) {
+      errs.push(en ? 'title must not contain raw commands, internal IDs, or file paths' : '标题不要放命令、内部 ID 或文件路径');
     }
   }
   if (!FYI_TYPES.has(type) && !String(spec?.checked || '').trim()) {
@@ -164,6 +272,86 @@ export function lintCardSpec(spec, { en = false } = {}) {
   if (!FYI_TYPES.has(type) && !spec?.exec) {
     errs.push(en ? 'missing exec map (commands/steps run after approval)' : '缺 exec：批后要执行的命令或步骤');
   }
+
+  // 单卡单问 + 禁打包清单卡（asks 未提供时保持兼容旧版调用）
+  const asks = Array.isArray(spec?.asks) ? spec.asks : [];
+  if (CHECKLIST_TITLE_RE.test(title) || asks.some((q) => (q?.options || []).some((o) => CHECKLIST_OPT_RE.test(String(o))))) {
+    errs.push(
+      en
+        ? 'bundled checklist cards are disallowed: execute small reversible chores directly, and file one card per decision'
+        : '不许把多件事打包成清单卡：对内可撤小事直接办并留痕，要主人拍板的一件发一张'
+    );
+  }
+  if (asks.length > 1) {
+    errs.push(
+      en
+        ? `one card must ask only one question (found ${asks.length}); split into ${asks.length} cards`
+        : `一张卡只问一件事（当前 ${asks.length} 问），请拆成 ${asks.length} 张卡`
+    );
+  }
+  asks.forEach((a, i) => {
+    const qText = String(a?.q || '').trim();
+    if (!qText || [...qText].length > 140) {
+      errs.push(en ? `asks[${i}].q must be non-empty and <= 140 chars` : `asks[${i}].q 须非空且不超过 140 字`);
+    }
+    if (!Array.isArray(a?.options) || a.options.length < 2) {
+      errs.push(en ? `asks[${i}].options must contain at least 2 options` : `asks[${i}].options 至少需要 2 个选项`);
+    }
+  });
+
+  // 可选 undo / unverified 校验
+  let undoText = '';
+  if (spec?.undo !== undefined && spec?.undo !== null) {
+    if (typeof spec.undo !== 'string') {
+      errs.push(en ? 'undo must be a string' : 'undo 必须是字符串');
+    } else {
+      undoText = normalizeUndo(spec.undo);
+      if (undoText && [...undoText].length > 140) {
+        errs.push(en ? 'undo must be <= 140 chars' : '撤回说明 undo 超过 140 字');
+      }
+    }
+  }
+  let uvList = [];
+  if (spec?.unverified !== undefined && spec?.unverified !== null) {
+    if (typeof spec.unverified !== 'string' && !(Array.isArray(spec.unverified) && spec.unverified.every((x) => typeof x === 'string'))) {
+      errs.push(en ? 'unverified must be a string or string[]' : 'unverified 必须是字符串或字符串数组');
+    } else {
+      uvList = normalizeUnverified(spec.unverified);
+      if ([...uvList.join('; ')].length > 300) {
+        errs.push(en ? 'unverified must be <= 300 chars' : '未验盲区 unverified 超过 300 字');
+      }
+    }
+  }
+
+  // 面向主人的字段禁内部黑话与命令噪声（逐字原文 messages[].text / evidence[].text / reply.text 不查）
+  const ownerFields = [
+    ['title', title],
+    ['summary', spec?.summary],
+    ['undo', undoText],
+    ...uvList.map((u) => ['unverified', u]),
+    ...(Array.isArray(spec?.evidence) ? spec.evidence.map((e) => ['evidence.label', e?.label]) : []),
+    ...(spec?.reply ? [].concat(spec.reply).map((r) => ['reply.to', r?.to]) : []),
+    ...asks.flatMap((a) => [['ask.q', a?.q], ...(a?.options || []).map((o) => ['ask.option', o])]),
+  ];
+  for (const [where, val] of ownerFields) {
+    const clean = stripUrls(val);
+    const jHit = JARGON_RE.exec(clean);
+    if (jHit) {
+      errs.push(
+        en
+          ? `${where} contains internal jargon "${jHit[0]}"; rewrite plainly for the owner`
+          : `${where} 含内部说法「${jHit[0]}」，请改成主人一眼看得懂的人话`
+      );
+    }
+    if (where !== 'title' && (RAW_CMD_RE.test(clean) || NOISE_RE.test(clean))) {
+      errs.push(
+        en
+          ? `${where} contains raw commands or internal IDs; move them to exec`
+          : `${where} 含命令或内部 ID，请移到 exec`
+      );
+    }
+  }
+
   return errs;
 }
 
@@ -217,12 +405,21 @@ export function renderCard(spec, { en = false } = {}) {
     sections.push(`## ${en ? 'Draft Reply' : '拟好的内容'}\n\n${rLines.join('\n')}`);
   }
 
-  sections.push(`## ${en ? 'Summary' : '小结'}\n\n${String(spec.summary || '').trim()}`);
+  const uv = normalizeUnverified(spec.unverified);
+  if (uv.length) {
+    sections.push(`## ${en ? 'Unverified Blind Spots' : '未验盲区'}\n\n${uv.map((x) => `- ${x}`).join('\n')}`);
+  }
+
+  const undo = normalizeUndo(spec.undo);
+  const summaryBody = undo
+    ? `${String(spec.summary || '').trim()}\n\n**${en ? 'Reversible / Undo' : '能不能撤、怎么撤'}**：${undo}`
+    : String(spec.summary || '').trim();
+  sections.push(`## ${en ? 'Summary' : '小结'}\n\n${summaryBody}`);
   return { title, body: sections.join('\n\n'), full };
 }
 
 function recipientOf(spec) {
-  return String(spec?.reply?.to || '').trim().toLowerCase();
+  return String(spec?.who || spec?.reply?.to || '').trim().toLowerCase();
 }
 
 function loadIndex(dir) {
@@ -233,7 +430,12 @@ function saveIndex(dir, idx) {
   atomicWriteJson(join(dir, 'index.json'), idx);
 }
 
-export function evaluateBotCardFlow({ spec, fpSpecs = [], cardDir = getCardDir(), policy, force = false, en = false }) {
+export function evaluateBotCardFlow({ spec, fpSpecs = [], cardDir = getCardDir(), policy, force = false, en = false, secretDirs }) {
+  const secretRes = scanText(collectSpecTextForSecrets(spec), { dirs: secretDirs });
+  if (secretRes.blocked) {
+    return { ok: false, exitCode: BLOCK_EXIT_CODE, stage: 'secret', findings: secretRes.findings };
+  }
+
   const errs = lintCardSpec(spec, { en });
   if (errs.length) return { ok: false, exitCode: 1, stage: 'lint', errors: errs };
 
@@ -259,7 +461,8 @@ export function evaluateBotCardFlow({ spec, fpSpecs = [], cardDir = getCardDir()
 
   const rendered = renderCard(spec, { en });
   const fingerprints = captureFingerprints([...(spec.fingerprints || []), ...fpSpecs]);
-  return { ok: true, exitCode: 0, rendered, fingerprints, code, bot, recipient };
+  const content_binding = computeContentBinding(spec);
+  return { ok: true, exitCode: 0, rendered, fingerprints, content_binding, code, bot, recipient };
 }
 
 function buildTemplate(typeArg, en) {
@@ -276,6 +479,7 @@ function buildTemplate(typeArg, en) {
         ],
         reply: { to: 'Contact Name · Email', text: 'Full draft reply text' },
         summary: 'What happened, recommendation, and why (1–2 sentences).',
+        undo: 'Cannot unsend once delivered; verify wording before approving.',
         asks: [{ q: 'Send this reply?', options: ['Send', 'Edit first', 'Skip'], recommended: 1 }],
         checked: 'Re-read thread; confirmed unanswered.',
         exec: { Send: 'exact command to run', Skip: 'close item' },
@@ -288,6 +492,7 @@ function buildTemplate(typeArg, en) {
       title: 'One-line question the owner can answer directly',
       evidence: [{ label: 'Source log', text: 'Verbatim snippet or metric' }],
       summary: 'What happened, recommended option, and cost of inaction.',
+      undo: 'State how to revert, or say clearly if irreversible.',
       asks: [{ q: 'Approve this change?', options: ['Approve', 'Hold'], recommended: 1 }],
       checked: 'Checked live status at the source.',
       exec: { Approve: 'exact command or steps' },
@@ -305,6 +510,7 @@ function buildTemplate(typeArg, en) {
       ],
       reply: { to: '发给谁、走哪个渠道', text: '拟稿全文' },
       summary: '发生了什么、建议什么、为什么，一两句',
+      undo: '发出后无法撤回，批前核对措辞',
       asks: [{ q: '这么回吗？', options: ['发', '我改一下', '不回'], recommended: 1 }],
       checked: '查了哪里，确认未办完且主人未人工回过',
       exec: { 发: '完整命令', 不回: '关卡' },
@@ -317,6 +523,7 @@ function buildTemplate(typeArg, en) {
     title: '能直接回答的一句话',
     evidence: [{ label: '依据名称', text: '记录、数据或页面上的逐字原文' }],
     summary: '发生了什么、建议什么、不做会怎样',
+    undo: '写清怎么撤回；撤不了就直说',
     asks: [{ q: '要不要这么办？', options: ['按建议办', '先不动'], recommended: 1 }],
     checked: '查了哪里确认现状',
     exec: { 按建议办: '完整命令或步骤' },
@@ -330,6 +537,8 @@ function parseCliArgs(rawArgs) {
   let forceStale = false;
   let json = false;
   let langOpt = null;
+  let expectHash = null;
+  let checkSpecPath = null;
   for (let i = 0; i < rawArgs.length; i++) {
     const a = rawArgs[i];
     if (a === '--dry-run') continue;
@@ -337,6 +546,10 @@ function parseCliArgs(rawArgs) {
     if (a === '--force-stale') { forceStale = true; continue; }
     if (a === '--json') { json = true; continue; }
     if (a === '--lang') { langOpt = rawArgs[++i]; continue; }
+    if (a === '--expect-hash') { expectHash = rawArgs[++i]; continue; }
+    if (a.startsWith('--expect-hash=')) { expectHash = a.slice('--expect-hash='.length); continue; }
+    if (a === '--check-spec') { checkSpecPath = rawArgs[++i]; continue; }
+    if (a.startsWith('--check-spec=')) { checkSpecPath = a.slice('--check-spec='.length); continue; }
     if (a === '--fp-file') { fpSpecs.push({ kind: 'file', target: rawArgs[++i] }); continue; }
     if (a.startsWith('--fp-file=')) { fpSpecs.push({ kind: 'file', target: a.slice('--fp-file='.length) }); continue; }
     if (a === '--fp-cmd') { fpSpecs.push(parseFpCmdSpec(rawArgs[++i])); continue; }
@@ -345,7 +558,7 @@ function parseCliArgs(rawArgs) {
     if (a.startsWith('--fp=')) { fpSpecs.push(parseFpKvSpec(a.slice('--fp='.length))); continue; }
     positionals.push(a);
   }
-  return { positionals, fpSpecs, force, forceStale, json, langOpt };
+  return { positionals, fpSpecs, force, forceStale, json, langOpt, expectHash, checkSpecPath };
 }
 
 function submitToOrca(number, spec, rendered) {
@@ -378,7 +591,7 @@ function main() {
   const rawArgs = process.argv.slice(2);
   const cmd = rawArgs.shift();
   const cfg = loadConfig({ required: false }) || {};
-  const { positionals, fpSpecs, force, forceStale, json, langOpt } = parseCliArgs(rawArgs);
+  const { positionals, fpSpecs, force, forceStale, json, langOpt, expectHash, checkSpecPath } = parseCliArgs(rawArgs);
   const en = (langOpt || langOf(cfg)) === 'en';
   const cardDir = getCardDir();
 
@@ -389,6 +602,11 @@ function main() {
 
   if (cmd === 'preview') {
     const spec = JSON.parse(readFileSync(!positionals[0] || positionals[0] === '-' ? 0 : positionals[0], 'utf8'));
+    const secretRes = scanText(collectSpecTextForSecrets(spec));
+    if (secretRes.blocked) {
+      console.error(`SECRET_BLOCKED (no value echoed): ${formatFindings(secretRes.findings)}`);
+      process.exit(BLOCK_EXIT_CODE);
+    }
     const errs = lintCardSpec(spec, { en });
     if (errs.length) {
       console.error(errs.map((e) => `- ${e}`).join('\n'));
@@ -406,11 +624,16 @@ function main() {
     const policy = loadTrustPolicy({ en });
     const flow = evaluateBotCardFlow({ spec, fpSpecs, cardDir, policy, force: force || cmd === 'update', en });
     if (!flow.ok) {
-      if (flow.stage === 'lint') {
+      if (flow.stage === 'secret') {
+        emitFootprintSafe({ source: 'bot-card', runId: spec.code || 'card-new', chain: ['secret_check'], status: '!', errorCode: 'SECRET_BLOCKED' });
+        console.error(`SECRET_BLOCKED (no value echoed): ${formatFindings(flow.findings)}`);
+      } else if (flow.stage === 'lint') {
+        emitFootprintSafe({ source: 'bot-card', runId: spec.code || 'card-new', chain: ['secret_check', 'card_lint'], status: '!', errorCode: 'CARD_LINT_ERR' });
         console.error((en ? 'Card rejected:\n' : '卡片未通过校验：\n') + flow.errors.map((e) => `- ${e}`).join('\n'));
       } else if (flow.stage === 'trust') {
         console.error(`L2 auto-execute rule matched (${flow.trust.rule.id}): execute directly and record with trust-ladder.mjs log (pass --force to override).`);
       } else if (flow.stage === 'dedupe') {
+        emitFootprintSafe({ source: 'bot-card', runId: spec.code || 'card-new', chain: ['secret_check', 'card_lint', 'card_dedupe'], status: '!', errorCode: 'CARD_DUP' });
         console.error(`Duplicate open card already exists: #${flow.duplicate.id} (${flow.duplicate.title}). Update it or pass --force.`);
       }
       process.exit(flow.exitCode);
@@ -432,18 +655,34 @@ function main() {
         id,
         bot: flow.bot,
         code: flow.code,
+        type: String(spec.type || '').trim(),
+        who: flow.recipient,
         recipient: flow.recipient,
-        title: flow.rendered.title,
+        title: String(spec.title || '').trim(),
+        rendered_title: flow.rendered.title,
+        reply: spec.reply ?? null,
+        draft: spec.draft ?? null,
         exec: spec.exec || {},
         fingerprints: flow.fingerprints,
+        content_binding: flow.content_binding,
         open: true,
         updated_at: new Date().toISOString(),
       };
       atomicWriteJson(join(cardDir, `${id}.json`), record);
       const idx = loadIndex(cardDir);
       idx.cards = idx.cards || {};
-      idx.cards[id] = { id, bot: flow.bot, code: flow.code, recipient: flow.recipient, title: flow.rendered.title, open: true };
+      idx.cards[id] = {
+        id,
+        bot: flow.bot,
+        code: flow.code,
+        type: record.type,
+        who: flow.recipient,
+        recipient: flow.recipient,
+        title: flow.rendered.title,
+        open: true,
+      };
       saveIndex(cardDir, idx);
+      emitFootprintSafe({ source: 'bot-card', runId: `card-${id}`, chain: ['secret_check', 'card_lint', 'card_trust', 'card_dedupe', 'card_binding', 'card_submit'], status: '✓' });
     }
     console.log(id);
     return;
@@ -452,7 +691,7 @@ function main() {
   if (cmd === 'verify' || cmd === 'exec') {
     const id = positionals[0];
     if (!id) {
-      console.error(`Usage: bot-card.mjs ${cmd} <card-id> [--json]${cmd === 'exec' ? ' [--force-stale]' : ''}`);
+      console.error(`Usage: bot-card.mjs ${cmd} <card-id> [--expect-hash <hex>] [--check-spec <file>] [--json]${cmd === 'exec' ? ' [--force-stale]' : ''}`);
       process.exit(2);
     }
     const recPath = join(cardDir, `${id}.json`);
@@ -461,25 +700,41 @@ function main() {
       process.exit(1);
     }
     const rec = JSON.parse(readFileSync(recPath, 'utf8'));
-    const check = verifyFingerprints(rec.fingerprints);
-    if (cmd === 'verify') {
-      if (json) console.log(JSON.stringify(check, null, 2));
-      else if (check.ok) console.log(`OK: ${check.checked} fingerprint(s) match.`);
-      else {
-        console.error(`STALE (${check.diffs.length} change(s)):`);
-        for (const d of check.diffs) console.error(`- [${d.kind}] ${d.label || d.target}: ${d.before} -> ${d.current}`);
+    if (cmd === 'exec') {
+      const execSecret = scanText(typeof rec.exec === 'string' ? rec.exec : JSON.stringify(rec.exec || {}));
+      if (execSecret.blocked) {
+        emitFootprintSafe({ source: 'bot-card', runId: `card-${id}`, chain: ['secret_check'], status: '!', errorCode: 'SECRET_BLOCKED' });
+        console.error(`SECRET_BLOCKED (no value echoed): ${formatFindings(execSecret.findings)}`);
+        process.exit(BLOCK_EXIT_CODE);
       }
-      process.exit(check.ok ? 0 : 5);
     }
-    if (!check.ok && !forceStale) {
-      if (json) console.error(JSON.stringify(check, null, 2));
+    const checkSpec = checkSpecPath ? JSON.parse(readFileSync(checkSpecPath, 'utf8')) : null;
+    const fpCheck = verifyFingerprints(rec.fingerprints);
+    const bindCheck = verifyContentBinding(rec, { expectHash, checkSpec });
+    const allOk = fpCheck.ok && bindCheck.ok;
+    const combined = { ok: allOk, checked: fpCheck.checked, diffs: fpCheck.diffs, binding_ok: bindCheck.ok, binding_diffs: bindCheck.diffs, binding_skipped: Boolean(bindCheck.skipped) };
+
+    if (cmd === 'verify') {
+      if (json) console.log(JSON.stringify(combined, null, 2));
+      else if (allOk) console.log(`OK: ${fpCheck.checked} fingerprint(s) match${bindCheck.skipped ? '' : ', content binding verified'}.`);
       else {
-        console.error(`STALE MATERIAL (exit 5): source changed since card #${id} was issued. Re-verify or pass --force-stale after owner confirmation.`);
-        for (const d of check.diffs) console.error(`- [${d.kind}] ${d.label || d.target}: ${d.before} -> ${d.current}`);
+        console.error(`STALE (${fpCheck.diffs.length + bindCheck.diffs.length} mismatch(es)):`);
+        for (const d of fpCheck.diffs) console.error(`- [${d.kind}] ${d.label || d.target}: ${d.before} -> ${d.current}`);
+        for (const d of bindCheck.diffs) console.error(`- [binding:${d.field}] ${d.reason}`);
+      }
+      process.exit(allOk ? 0 : 5);
+    }
+    if (!allOk && !forceStale) {
+      emitFootprintSafe({ source: 'bot-card', runId: `card-${id}`, chain: ['card_fp', 'card_binding'], status: '!', errorCode: 'CARD_STALE' });
+      if (json) console.error(JSON.stringify(combined, null, 2));
+      else {
+        console.error(`STALE MATERIAL OR BINDING (exit 5): card #${id} changed since issue. Re-verify or pass --force-stale after owner confirmation.`);
+        for (const d of fpCheck.diffs) console.error(`- [${d.kind}] ${d.label || d.target}: ${d.before} -> ${d.current}`);
+        for (const d of bindCheck.diffs) console.error(`- [binding:${d.field}] ${d.reason}`);
       }
       process.exit(5);
     }
-    if (json) console.log(JSON.stringify({ id, fingerprints_ok: check.ok, exec: rec.exec || {} }, null, 2));
+    if (json) console.log(JSON.stringify({ id, fingerprints_ok: fpCheck.ok, binding_ok: bindCheck.ok, exec: rec.exec || {} }, null, 2));
     else {
       for (const [k, v] of Object.entries(rec.exec || {})) console.log(`${k}: ${v}`);
     }

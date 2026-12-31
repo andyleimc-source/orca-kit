@@ -66,7 +66,7 @@
       "cron": "30 9 * * 1",
       "runsIn": "new",
       "precheck": [],
-      "prompt": "按 SOUL.md 和 playbooks/alert-rules.md 体检两个 Bot：先跑 node {{KIT}}/scripts/collab-audit.mjs、node {{KIT}}/scripts/duty-ledger.mjs audit --root {{WORK_ROOT}}、node {{KIT}}/scripts/wip-guard.mjs check --root {{WORK_ROOT}} 和 node {{KIT}}/scripts/opt-ledger.mjs due（看协作问题、孤儿上游与账本漂移、WIP 超限、到期优化复查），再读各自 SOUL.md，跑 orca automations list --json 和 orca automations runs --limit 100 --json，找重叠、冲突、连续失败、长期空跑和等批超过 3 天的卡片。最多 3 条，按条建事项卡片给推荐改法，工作项目相关的转给工作执行官。只诊断不动手。没有新问题只回 NO_REPLY。"
+      "prompt": "按 SOUL.md 和 playbooks/alert-rules.md 体检两个 Bot：先跑 node {{KIT}}/scripts/collab-audit.mjs、node {{KIT}}/scripts/duty-ledger.mjs audit --root {{WORK_ROOT}}、node {{KIT}}/scripts/wip-guard.mjs check --root {{WORK_ROOT}}、node {{KIT}}/scripts/opt-ledger.mjs due、node {{KIT}}/scripts/outbound-guard.mjs list --status needs_reconcile 和 node {{KIT}}/scripts/rearview.mjs anomalies --days 7（看协作问题、孤儿上游与账本漂移、WIP 超限、到期优化复查、待对账外发动作与近 7 天异常足迹），再读各自 SOUL.md，跑 orca automations list --json 和 orca automations runs --limit 100 --json，找重叠、冲突、连续失败、长期空跑和等批超过 3 天的卡片。最多 3 条，按条建事项卡片给推荐改法，工作项目相关的转给工作执行官。只诊断不动手。没有新问题只回 NO_REPLY。"
     },
     {
       "bot": "运维管家",

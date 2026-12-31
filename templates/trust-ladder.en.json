@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-12-24",
+  "updated_at": "2026-12-31",
   "graduation_criteria": {
     "min_samples": 10,
     "min_recommended_rate": 0.9,
@@ -103,6 +103,21 @@
       "require_internal_only": true,
       "authorized_by": "owner",
       "authorized_at": "default",
+      "demote_on_error": true,
+      "demote_history": []
+    },
+    {
+      "id": "internal.small_reversible",
+      "tier": "L2_AUTO_WITH_AUDIT",
+      "status": "active",
+      "scope": "all",
+      "card_types": ["Decision", "拍板"],
+      "title": "Small, internal, reversible chores",
+      "rule_text": "Small chores (under 10 items) that only touch local workspace files, task cards, or internal schedules, send no external messages, and never touch L0 protected areas may run directly with an audit log entry.",
+      "match_patterns": [],
+      "require_internal_only": true,
+      "authorized_by": "owner",
+      "authorized_at": "2026-12-31",
       "demote_on_error": true,
       "demote_history": []
     },

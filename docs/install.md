@@ -7,7 +7,7 @@
 |---|---|
 | 工具、文档、模板 | `~/.orca-kit/`（每次安装或升级覆盖） |
 | 配置 | `~/.orca-kit/config.json`（称呼、工作仓库、时区、工作日规则） |
-| 闸门和守护的状态、日志 | `~/.orca-kit/state/`（`gates.json`、`gates.log`、`worker-guard.json`、`collab-audit.json`、`bot-card/`、`trust-ladder.json`、`trust-ladder-log.jsonl`、`decay-guard.json`；升级不动） |
+| 闸门和守护的状态、日志 | `~/.orca-kit/state/`（`gates.json`、`gates.log`、`worker-guard.json`、`collab-audit.json`、`bot-card/`、`trust-ladder.json`、`trust-ladder-log.jsonl`、`decay-guard.json`、`action-ledger.json`、`rearview.jsonl`、`worker-accept-history.jsonl`；升级不动） |
 | 运维管家的记录 | `~/.orca-kit/ops/`（git 管理，`optimizations.json` 也在其中，升级不动） |
 | Bot 的家 | `~/.orca/bots/<目录>/`，按 bot.json 的 name 认 Bot。SOUL.md、MEMORY.md、memory/ 可以改；AGENTS.md、CLAUDE.md、bot.json 是 Orca 生成的，改了会被覆盖。`playbooks/`（巡检手册）、`state/`（去重基线）、`retired/`（收官项目手册）是本工具加的，Orca 不会自动读进对话，任务指令点名才读 |
 
@@ -51,9 +51,9 @@
 - 主人拒了的，指纹（建议类型 + 涉及的表或目录）记进 `ops/workspace-rejected.md`，以后不再提，除非证据翻倍。
 
 ## 事项卡片与转派
-- 建卡前先 `node ~/.orca-kit/scripts/bot-item-new.mjs --bot <自己> --title <标题>` 查同任务号有没有没关的卡；正式待批卡优先走 `node ~/.orca-kit/scripts/bot-card.mjs new <spec.json>`（原话逐字在前、AI 小结在后、编号和命令不进正文；高时效卡附 `--fp-file`/`--fp-cmd` 指纹，批后 `bot-card.mjs exec <卡号>` 校验变更退码 `5`；命中已启用 L2 免批规则退码 `4`）。
-- 定时账本与 WIP：`duty-ledger.mjs check/impact/audit` 管孤儿上游熔断与停方案影响面；`wip-guard.mjs check/park/unpark` 控单仓在制品与冷静池；`opt-ledger.mjs add/due/close` 强制先记改前数、7 天复查没效果就撤。
-- 收活验真：干活会话完工回报附 `[RECEIPT]`，跑 `node ~/.orca-kit/scripts/worker-accept.mjs check --receipt-file <路径> --repo <仓>` 核验文件、已推 commit 与改动范围。
+- 建卡前先 `node ~/.orca-kit/scripts/bot-item-new.mjs --bot <自己> --title <标题> [--who <对方>]` 查重（支持 `T` 号、`Pxx-<ID>` 子号与同联系人基础 `P` 号回消息查重）；正式待批卡走 `node ~/.orca-kit/scripts/bot-card.mjs new <spec.json>`（一卡一问、禁打包清单与黑话、原话逐字在前、小结在后、可选 `undo`/`unverified`；指纹与 `content_binding` 退码 `5`；出站经 `secret-guard.mjs` 退码 `6` 零回显；命中已启用 L2 免批规则退码 `4`）。
+- 定时账本、WIP 与外发：`duty-ledger.mjs check/impact/audit` 管孤儿上游熔断与停方案影响面；`wip-guard.mjs check/admit/park/unpark` 控单仓在制品、进一出一与豁免保护；`opt-ledger.mjs add/due/close` 强制先记改前数、7 天复查没效果就撤；`outbound-guard.mjs` 管四态幂等外发与崩后先对账（退码 `4`）；`rearview.mjs` 管封闭词表故障足迹。
+- 收活验真：干活会话完工回报附 `[RECEIPT]`，跑 `node ~/.orca-kit/scripts/worker-accept.mjs check --receipt-file <路径> --repo <仓>` 核验文件、已推 commit、改动范围、智能合并提交父提交与基准测试防篡改（`[BASE TEST EDITED]`）。
 - 等主人拍板的事：`orca bot item add --title <一句话> --description <背景、选项、推荐> --done-means <怎样算完>`。涉及具体任务时标题以对应 T 编号开头（如「T12 回复待批：某人 · 来源」），方便主人按号回复。
 - 转给另一个 Bot：`orca bot item reassign <卡号> --to bot:<名字> --note <要点>`，对方会被叫醒接手。转出方回主人时给卡片链接，说「已转给 xx，进度看这张卡」。
 - 接手方干完：`orca bot item comment` 写结论和产出位置，`orca bot item done`，再 `bot-duty tell --from <自己> <转出方> "第 N 号卡已完成：<一句话>"`。

@@ -8,7 +8,7 @@ See [AGENTS.en.md](../AGENTS.en.md) for the installation flow. This document hol
 |---|---|
 | Kit scripts, docs, templates, workspace engine | `~/.orca-kit/` (refreshed on install/upgrade) |
 | Config | `~/.orca-kit/config.json` (owner, workRoot, lang, timezone, workdayMode) |
-| Gate and guard state and logs | `~/.orca-kit/state/` (`gates.json`, `gates.log`, `worker-guard.json`, `collab-audit.json`, `bot-card/`, `trust-ladder.json`, `trust-ladder-log.jsonl`, `decay-guard.json`; untouched on upgrade) |
+| Gate and guard state and logs | `~/.orca-kit/state/` (`gates.json`, `gates.log`, `worker-guard.json`, `collab-audit.json`, `bot-card/`, `trust-ladder.json`, `trust-ladder-log.jsonl`, `decay-guard.json`, `action-ledger.json`, `rearview.jsonl`, `worker-accept-history.jsonl`; untouched on upgrade) |
 | Ops Guard logs | `~/.orca-kit/ops/` (git-managed, holds `optimizations.json`, untouched on upgrade) |
 | Bot home folders | `~/.orca/bots/<dir>/` (matched by `bot.json` `name`; edit `SOUL.md`, `MEMORY.md`, `memory/` only—`AGENTS.md`, `CLAUDE.md`, `bot.json` are Orca-managed. `playbooks/` (check handbooks), `state/` (dedup baselines) and `retired/` (finished-project handbooks) are added by this kit; Orca does not inject them, they are read only when a task prompt names them) |
 
@@ -56,9 +56,9 @@ Rules live in `~/.orca-kit/workspace/RULES.en.md` and schema rules in `workspace
 
 ## Items & Cross-Bot Reassignment
 
-- Before filing, run `node ~/.orca-kit/scripts/bot-item-new.mjs --bot <self> --title "<title>"` to check duplicates. Issue formal approval cards via `node ~/.orca-kit/scripts/bot-card.mjs new <spec.json>` (verbatim quotes first, summary last, no task codes/commands in body; attach `--fp-file`/`--fp-cmd` fingerprints so `exec` exits `5` on stale sources; active L2 rules exit `4`).
-- Governance helpers: `duty-ledger.mjs check/impact/audit` (orphan-upstream breaking & pause blast radius), `wip-guard.mjs check/park/unpark` (WIP limits & parking pool), and `opt-ledger.mjs add/due/close` (baseline metrics + 7-day rechecks).
-- Worker acceptance: require `[RECEIPT]` blocks and verify with `node ~/.orca-kit/scripts/worker-accept.mjs check --receipt-file <path> --repo <dir>` (checks files, pushed commits, and scope prefixes).
+- Before filing, run `node ~/.orca-kit/scripts/bot-item-new.mjs --bot <self> --title "<title>" [--who <contact>]` (supports `T` codes, `Pxx-<ID>` sub-codes, and base `Pxx` + contact Reply dedup). Issue formal approval cards via `node ~/.orca-kit/scripts/bot-card.mjs new <spec.json>` (one ask per card, no checklists/jargon, verbatim quotes first, summary last, optional `undo`/`unverified`; fingerprints & `content_binding` exit `5`; `secret-guard.mjs` exits `6` zero echo; active L2 rules exit `4`).
+- Governance & reliability helpers: `duty-ledger.mjs check/impact/audit`, `wip-guard.mjs check/admit/park/unpark` (one-in-one-out & exemption protection), `opt-ledger.mjs add/due/close`, `outbound-guard.mjs` (4-state idempotent sends, reconcile exit `4`), and `rearview.mjs` (closed-vocabulary monotonic failure footprints).
+- Worker acceptance: require `[RECEIPT]` blocks and verify with `node ~/.orca-kit/scripts/worker-accept.mjs check --receipt-file <path> --repo <dir>` (files, pushed commits, scope prefixes, smart merge-parent diff, and baseline-test tampering guard).
 
 - Decisions for Owner: `orca bot item add --title "<T-code or short line>" --description "<context, options, recommendation>" --done-means "<criteria>"`. Prefix task-related items with their `T`-code (e.g. `T12 Reply draft: Name · Channel`) so the Owner can reply by number.
 - Reassign: `orca bot item reassign <id> --to bot:<name> --note "<key context>"`, and tell the Owner which item tracks progress.
